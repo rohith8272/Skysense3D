@@ -1,0 +1,7 @@
+[
+  { "name": "ESTL virtual tour (360photography.se)", "x": -1500, "z": -560, "alt": 45,
+    "link": "https://virtualtour.360photography.se/estl/" },
+  { "name": "Apron, by the hangars", "lat": 56.0832, "lon": 13.2125, "alt": 25,
+    "image": "panos/apron.jpg", "heading": 0,
+    "link": "https://virtualtour.360photography.se/estl/" }
+]
