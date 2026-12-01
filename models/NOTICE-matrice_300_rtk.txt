@@ -1,0 +1,16 @@
+matrice_300_rtk.glb
+===================
+
+3D model of a DJI Matrice 300 RTK, distributed under the Apache License,
+Version 2.0. See LICENSE-matrice_300_rtk.txt in this folder for the full text.
+
+Modifications made for Skysense3D (Apache License 2.0, section 4(b)):
+- Mesh simplified and compressed with gltf-transform:
+  `gltf-transform optimize --compress meshopt --simplify-ratio 0.15
+   --texture-compress webp --texture-size 1024`
+  (about 57 MB down to about 5 MB).
+- No other changes to the geometry or materials. Centring, scaling,
+  propeller spin and lights are applied at runtime in index.html.
+
+The model is not affiliated with or endorsed by DJI. "DJI" and
+"Matrice" are trademarks of SZ DJI Technology Co., Ltd.

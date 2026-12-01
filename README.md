@@ -113,7 +113,7 @@ The model is centred and scaled automatically to a real height of 0.43 m, which 
 - `yaw`: degrees to turn the model so its nose points forward.
 - `spinProps`: spins any parts whose names contain prop, rotor or blade. On by default, and the bundled M300's `prop_1`…`prop_4` are found automatically. The drone also gets DJI-style lights: front arm LEDs steady red, rear arm LEDs blinking green, and top and bottom white beacons that strobe while the motors run. They brighten at night.
 
-You can try settings from the URL before editing anything: `?droneYaw=90`, `?spin`, `?drone=models/other.glb`, or `?drone=none`. If you downloaded the model, check its licence and credit the author in the credits line.
+You can try settings from the URL before editing anything: `?droneYaw=90`, `?spin`, `?drone=models/other.glb`, or `?drone=none`. If you swap in a different model, check its licence and credit the author in the credits line.
 
 ## Trees and runway
 
@@ -171,4 +171,4 @@ Run the scripts from a folder containing `work/` and `out/lidar/`.
 - Instructor robot: RobotExpressive by Tomás Laulhé (Quaternius), CC0 1.0, face morphs by Don McCurdy
 - After Slop New York by mrdoob (MIT)
 
-The bundled `models/matrice_300_rtk.glb` is the user-supplied model, compressed from 57 MB to 5 MB with `gltf-transform optimize --compress meshopt --simplify-ratio 0.15 --texture-compress webp --texture-size 1024`. Check its licence before publishing and credit its author if required.
+The bundled `models/matrice_300_rtk.glb` (DJI Matrice 300 RTK model) is distributed under the **Apache License 2.0**. See [`models/LICENSE-matrice_300_rtk.txt`](models/LICENSE-matrice_300_rtk.txt) for the licence and [`models/NOTICE-matrice_300_rtk.txt`](models/NOTICE-matrice_300_rtk.txt) for the changes made: it was compressed from 57 MB to 5 MB with `gltf-transform optimize --compress meshopt --simplify-ratio 0.15 --texture-compress webp --texture-size 1024`. DJI and Matrice are trademarks of SZ DJI Technology Co., Ltd.; this project is not affiliated with DJI.
