@@ -80,6 +80,23 @@ The autopilot behaves like ArduPilot Copter 4.7, with the flight modes LOITER, A
 
 **Pilot view (VLOS):** the camera sits at eye height (1.65 m) next to the pad, where the remote pilot stands, and turns to follow the drone. The drone looks as small as it would in real life: the M300 is about 5 px wide at 135 m. A thin ring marks it as a training aid; press B to hide the ring. The HUD gives the distance, the apparent size, and whether the drone is tail-in, side-on or nose-in (left and right reversed). Every 0.2 s the line from the pilot's eye to the drone is checked against the laser scan. When trees, a roof or the ground are in the way, the HUD warns and the ring turns red. The pre-flight check runs the same test along the planned route, and the debrief counts the seconds the line of sight was blocked.
 
+**VR mode (Meta Quest 3 and other WebXR headsets):** open the site in the headset's browser and press **Enter VR (Quest)** (the button only appears in browsers that support immersive VR). You stand at the remote pilot's position next to the home pad, at your real eye height, and fly the M300 by sight at true size. The Touch controllers work as a Mode 2 radio:
+
+| Control | Action |
+|---|---|
+| Left stick | up/down = climb/descend, left/right = yaw |
+| Right stick | up/down = forward/back, left/right = sideways (any stick input in AUTO or RTL hands control to you in LOITER) |
+| Right A | take off when disarmed; otherwise hold / resume the mission |
+| Right B | RTL |
+| Left X | LAND |
+| Left Y | fly the planned mission |
+| Right trigger (hold) | fast mode |
+| Left grip | drone marker ring on/off (red when the line of sight is blocked) |
+| Right grip | turn to face the drone |
+| Left stick press | hide/show the controller screen |
+
+A screen on the left controller shows the flight mode, battery, height, distance, speeds, the attitude indicator, the drone's aspect (tail-in / nose-in) and the same warnings as the desktop HUD. Controllers vibrate on a crash, a fence breach or a refused arming. Plan the mission, fence and rally points on the desktop first; they are kept when you enter VR. To keep the frame rate up in the headset, VR turns off sun shadows, brings the haze closer and limits the detailed trees to about 150 around you. The Drone Academy panels and the robot instructor are not shown in VR (the voice still plays where the browser supports speech). Tested in a Quest 3 emulator (IWER); frame rate and feel need checking on the real headset — use `chrome://inspect` with the Quest connected over USB to see errors.
+
 The HUD shows the mode, battery, altitude above home and above the ground (AGL), distance, speed, and roll/pitch/yaw, next to an attitude indicator. It warns when you go above 120 m AGL, get too close to buildings for the selected subcategory, go past the VLOS guide ring, or approach the fence.
 
 **Planner tabs:**

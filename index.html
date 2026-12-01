@@ -14,6 +14,7 @@
   #hud button{font:inherit;font-size:12px;border:1px solid #c5ced5;background:#fff;border-radius:6px;padding:4px 8px;cursor:pointer}
   #hud button.on{background:#1d2328;color:#fff;border-color:#1d2328}
   #hud button:disabled{opacity:.4;cursor:default}
+  #hud #vrBtn{background:#5b3cc4;color:#fff;border-color:#5b3cc4;font-weight:600}
   #stats{margin-top:8px;color:#5a6670;font-size:11.5px}
   #note{margin-top:6px;color:#8a5a00;font-size:11.5px}
   #credits{position:fixed;bottom:6px;right:8px;left:8px;text-align:right;font-size:11px;color:#2b3338;pointer-events:none}
@@ -175,6 +176,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { initVR } from './vr.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { initSim } from './drone-sim.js';
 import { initAcademy } from './academy.js';
@@ -905,7 +907,7 @@ function closePano() { $('#pano').hidden = true; if (pv) pv.run = false; }
 $('#panoClose').onclick = closePano;
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#pano').hidden) closePano(); });
 
-let last = performance.now(), time = 0;
+let last = performance.now(), time = 0, vr = null; const _vrCam = { position: new THREE.Vector3() }, _c3 = new THREE.Vector3();
 function frame() {
   const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1); last = now; time += dt;
   if (world) {
@@ -922,10 +924,17 @@ function frame() {
   const focus = sim?.active ? world.drone.position : controls.target;
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 1500);
   moon.target.position.copy(focus); moon.position.copy(focus).add(_b.set(-600, 1500, 500));
-  keepAboveGround(); ezTrees?.update(camera, dt);
-  renderer.render(scene, camera); requestAnimationFrame(frame);
+  if (vr?.active) { vr.update(dt); _vrCam.position.copy(vr.viewerPosition(_c3)); ezTrees?.update(_vrCam, dt); }
+  else { keepAboveGround(); ezTrees?.update(camera, dt); }
+  renderer.render(scene, camera);
 }
 // keep the camera above the ground, roofs and tree tops, and the orbit centre inside the scanned area
+// lighter settings for the headset: no sun shadows, nearer haze, fewer detailed trees (the pilot stands still)
+let vrSaved = null;
+function vrQuality(on) {
+  if (on) { vrSaved = { shadow: sun.castShadow, near: scene.fog.near, far: scene.fog.far, range: ezTrees?.range }; sun.castShadow = false; scene.fog.near = 700; scene.fog.far = 3200; ezTrees?.setRange(160, 150); }
+  else if (vrSaved) { sun.castShadow = vrSaved.shadow; scene.fog.near = vrSaved.near; scene.fog.far = vrSaved.far; if (vrSaved.range) ezTrees?.setRange(vrSaved.range.near, vrSaved.range.max); vrSaved = null; }
+}
 function keepAboveGround() {
   if (!world) return;
   const t = controls.target, mx = W / 2 - 300, mz = H / 2 - 200;
@@ -947,12 +956,13 @@ async function start() {
     academy = initAcademy({ sim, instructor, enterSim: () => setMode('sim'), exitSim: () => setMode('orbit') });
     if (new URLSearchParams(location.search).has('academy')) setMode('academy');
     try { log('Growing detailed trees (EZ-Tree)…'); ezTrees = initEzTrees({ THREE, scene, groups: world.treeGroups, gy: world.gy }); } catch (e) { console.warn('EZ-Tree failed, keeping simple trees', e); }
+    try { vr = initVR({ THREE, renderer, camera, scene, sim, enterSim: () => { if (!sim.active) setMode('sim'); }, quality: vrQuality }); } catch (e) { console.warn('VR unavailable', e); }
     $('#loading').style.display = 'none'; $('#hud').hidden = false; $('#light').hidden = false;
   } catch (e) { console.error(e); const el = $('#err'); el.style.display = 'block'; el.textContent = e.message + (location.protocol === 'file:' ? ' — open this page through a web server (see README), not as a file.' : ''); }
 }
 window.__view = (x, z, dx, dy, dz) => { const y = world ? 0 : 0; controls.target.set(x, y, z); camera.position.set(x + dx, y + dy, z + dz); controls.update(); };
-window.__sim = () => sim; window.__ez = () => ezTrees; window.__academy = () => academy; window.__light = l => { Object.assign(light, l); applyLight(); };
-frame(); start();
+window.__vr = () => vr; window.__sim = () => sim; window.__ez = () => ezTrees; window.__academy = () => academy; window.__light = l => { Object.assign(light, l); applyLight(); };
+renderer.setAnimationLoop(frame); start(); // setAnimationLoop also drives the headset in VR
 </script>
 </body>
 </html>

@@ -67,8 +67,11 @@ export function initEzTrees({ THREE, scene, groups, gy, near = 220, max = 520 })
     for (const list of Object.values(variants)) for (const v of list) { v.branches.count = v.leaves.count = v.used; v.branches.instanceMatrix.needsUpdate = v.leaves.instanceMatrix.needsUpdate = true; }
   }
 
+  const cap = max;
   return {
     variants,
+    setRange(n, m) { near = n; max = Math.min(cap, m); lastPos.set(1e9, 0, 0); timer = 0; }, // e.g. lighter settings in VR
+    get range() { return { near, max, cap }; },
     get shown() { return shown.size; },
     triangles() { let n = 0; for (const list of Object.values(variants)) for (const v of list) n += v.used * v.tris; return n; },
     update(camera, dt) { // re-pick the detailed trees when the camera has moved
