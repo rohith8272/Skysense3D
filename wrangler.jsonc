@@ -1,0 +1,10 @@
+// Cloudflare Workers config: serves this folder as a static site (no build step).
+// Access control (who may open the site) is set in the Cloudflare dashboard: Workers & Pages > skysense3d > Access.
+{
+  "name": "skysense3d",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./",
+    "not_found_handling": "404-page"
+  }
+}

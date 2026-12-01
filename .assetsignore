@@ -1,0 +1,9 @@
+# files Cloudflare should not serve
+.git
+.github
+.wrangler
+.nojekyll
+.assetsignore
+wrangler.jsonc
+node_modules
+*.md
