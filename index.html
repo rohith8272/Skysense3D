@@ -33,8 +33,7 @@
   #simhud .m-mission,#simhud .m-takeoff{background:#0b6e8a} #simhud .m-rth,#simhud .m-landing{background:#b8860b} #simhud .m-crashed{background:#c0392b} #simhud .m-landed{background:#555}
   #simmsg{color:#ffcf6b;min-height:1.2em}
   #simhud details{color:#a9b6bf;margin-top:4px} #simhud summary{cursor:pointer}
-  #simhud.docked{position:static!important;border-radius:0 0 8px 8px;margin:0 -8px 6px;padding:8px 10px;max-width:430px}
-  #simhud .m-AUTO,#simhud .m-TAKEOFF{background:#0b6e8a} #simhud .m-RTL,#simhud .m-SMART_RTL,#simhud .m-LAND,#simhud .m-BRAKE{background:#b8860b} #simhud .m-CRASHED{background:#c0392b} #simhud .m-DISARMED{background:#555}
+#simhud .m-AUTO,#simhud .m-TAKEOFF{background:#0b6e8a} #simhud .m-RTL,#simhud .m-SMART_RTL,#simhud .m-LAND,#simhud .m-BRAKE{background:#b8860b} #simhud .m-CRASHED{background:#c0392b} #simhud .m-DISARMED{background:#555}
   #simhud .warn{color:#ffb4a8;margin-top:3px}
   /* the title/view panel and the light panel live in the planner (Scene and Light tabs) while you fly */
   #hud.moved,#light.moved{position:static!important;display:block!important;background:none;box-shadow:none;backdrop-filter:none;max-width:none;width:auto;padding:2px 0;margin:0}
@@ -798,10 +797,6 @@ addEventListener('keydown', e => {
 // while flying with the planner open, the title/view panel and the light panel move into the planner's Scene and Light tabs
 function placeWidgets() {
   const into = !!sim?.active && !$('#simmap').hidden;
-  // HUD → top of the planner (above tabs), like Mission Planner layout
-  const hud = $('#simhud'), mapEl = $('#simmap'), mbar = mapEl.querySelector('.mbar');
-  if (into) { if (hud.parentNode !== mapEl) mapEl.insertBefore(hud, mbar.nextSibling); hud.classList.add('docked'); }
-  else { if (hud.parentNode !== document.body) document.body.appendChild(hud); hud.classList.remove('docked'); }
   // Scene and Light panels → their planner tabs
   for (const [id, pane] of [['hud', 'scene'], ['light', 'light']]) {
     const el = $('#' + id), host = document.querySelector(`#simmap [data-pane="${pane}"]`);
