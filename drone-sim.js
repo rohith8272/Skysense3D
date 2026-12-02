@@ -668,12 +668,12 @@ export function initSim(ctx) {
   applyLayout();
 
   // ---- toolbars
-  const TABS = { mission: ['wp'], fence: ['fence', 'excl'], rally: ['rally'], params: [], check: [], easa: [] };
+  const TABS = { mission: ['wp'], fence: ['fence', 'excl'], rally: ['rally'], params: [], check: [], easa: [], scene: [], light: [] };
   let tab = 'mission';
   function setTab(t) {
     tab = t; document.querySelectorAll('#simmap .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     document.querySelectorAll('#simmap .pane').forEach(p => p.hidden = p.dataset.pane !== t);
-    $('#mapcv').hidden = t === 'params' || t === 'check';
+    $('#mapcv').hidden = ['params', 'check', 'scene', 'light'].includes(t); $('#mapwrap').style.display = $('#mapcv').hidden ? 'none' : '';
     S.tool = TABS[t].length ? (TABS[t].includes(S.tool) ? S.tool : TABS[t][0]) : (S.tool === 'home' ? 'home' : 'none');
     if (t === 'params') renderParams(); if (t === 'check') renderCheck();
     syncTools(); drawMap();

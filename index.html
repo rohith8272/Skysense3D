@@ -35,6 +35,9 @@
   #simhud details{color:#a9b6bf;margin-top:4px} #simhud summary{cursor:pointer}
   #simhud .m-AUTO,#simhud .m-TAKEOFF{background:#0b6e8a} #simhud .m-RTL,#simhud .m-SMART_RTL,#simhud .m-LAND,#simhud .m-BRAKE{background:#b8860b} #simhud .m-CRASHED{background:#c0392b} #simhud .m-DISARMED{background:#555}
   #simhud .warn{color:#ffb4a8;margin-top:3px}
+  /* the title/view panel and the light panel live in the planner (Scene and Light tabs) while you fly */
+  #hud.moved,#light.moved{position:static!important;display:block!important;background:none;box-shadow:none;backdrop-filter:none;max-width:none;width:auto;padding:2px 0;margin:0}
+  #hud.moved h1{display:none} #simmap .pane #light.moved{font-size:12px}
   #modeBtns{display:flex;gap:4px;margin-top:6px} #modeBtns button{flex:1;font:600 11px ui-monospace,Menlo,Consolas,monospace;border:1px solid #4a5963;background:#222c33;color:#cfd9df;border-radius:6px;padding:5px 4px;cursor:pointer}
   #modeBtns button:hover:not(:disabled){background:#2e3b44} #modeBtns button:disabled{opacity:.4;cursor:default}
   #modeBtns button.pre{border-style:dashed;border-color:#7cf29a} #modeBtns button.on{background:#2f8f4e;border-color:#2f8f4e;color:#fff}
@@ -144,7 +147,7 @@
 <div id="academy" hidden></div>
 <div id="simmap" hidden>
   <div class="mbar"><b>Planner</b><span id="mapinfo"></span><button id="bDock">⇥ Dock</button><button id="bFit">Fit</button><button id="bCloseMap" title="Hide (M)">✕</button></div>
-  <div class="tabs"><button class="tab on" data-tab="mission">Mission</button><button class="tab" data-tab="fence">Geofence</button><button class="tab" data-tab="rally">Rally</button><button class="tab" data-tab="params">Parameters</button><button class="tab" data-tab="check">Pre-flight check</button><button class="tab" data-tab="easa">Operation</button></div>
+  <div class="tabs"><button class="tab on" data-tab="mission">Mission</button><button class="tab" data-tab="fence">Geofence</button><button class="tab" data-tab="rally">Rally</button><button class="tab" data-tab="params">Parameters</button><button class="tab" data-tab="check">Pre-flight check</button><button class="tab" data-tab="easa">Operation</button><button class="tab" data-tab="scene">Scene</button><button class="tab" data-tab="light">Light</button></div>
   <div id="mapwrap"><div id="mapGrip" title="Drag to resize"></div><canvas id="mapcv" width="560" height="300"></canvas></div>
   <div class="pane" data-pane="mission">
     <div class="mrow">New waypoints: alt <input id="wpAlt" type="number" value="40" min="2" max="500" step="5"> m (above home) · speed <input id="wpSpd" type="number" value="10" min="0.5" max="17"> m/s <label><input type="checkbox" id="wpAll"> apply to all</label></div>
@@ -167,6 +170,8 @@
     <div class="mrow"><b id="checkSum"></b><button id="bCheck">Run again</button></div>
     <div class="scroll" id="checkList"></div>
   </div>
+  <div class="pane" data-pane="scene" hidden></div>
+  <div class="pane" data-pane="light" hidden></div>
   <div class="pane" data-pane="easa" hidden>
     <div class="mrow">Aircraft class <select id="easaClass"></select></div>
     <div class="mrow">Subcategory <select id="easaSub"></select> · VLOS guide <input id="vlos" type="number" value="500" min="50" max="2000" step="50"> m</div>
@@ -789,17 +794,28 @@ addEventListener('keydown', e => {
 });
 
 // ---------------------------------------------------------------- camera modes & loop
+// while flying with the planner open, the title/view panel and the light panel move into the planner's Scene and Light tabs
+function placeWidgets() {
+  const into = !!sim?.active && !$('#simmap').hidden;
+  for (const [id, pane] of [['hud', 'scene'], ['light', 'light']]) {
+    const el = $('#' + id), host = document.querySelector(`#simmap [data-pane="${pane}"]`);
+    if (into) { if (el.parentNode !== host) host.appendChild(el); el.classList.add('moved'); }
+    else { if (el.parentNode !== document.body) document.body.appendChild(el); el.classList.remove('moved'); }
+  }
+  if (!into && $('#simmap').querySelector('.tab.on')?.dataset.tab?.match(/scene|light/)) sim?.setTab('mission');
+}
+new MutationObserver(placeWidgets).observe($('#simmap'), { attributes: true, attributeFilter: ['hidden'] });
 let mode = 'orbit'; const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 document.querySelectorAll('#hud button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 function setMode(m) {
   if (m === 'academy') { if (!sim) return; academy.open(); m = 'sim'; }
   if (m === 'sim' && !sim) return;
-  if (sim?.active && m !== 'sim') { sim.stop(); academy?.close(); }
+  if (sim?.active && m !== 'sim') { sim.stop(); academy?.close(); placeWidgets(); }
   const obj = m === 'plane' ? world?.plane : m === 'drone' ? world?.drone : null;
   if ((m === 'plane' || m === 'drone') && !obj) return;
-  mode = m; document.querySelectorAll('#hud button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  mode = m; document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
   controls.autoRotate = m === 'auto'; controls.autoRotateSpeed = 0.6;
-  if (m === 'sim') { sim.start(); return; }
+  if (m === 'sim') { sim.start(); placeWidgets(); return; }
   if (obj) { obj.getWorldPosition(_a); const back = new THREE.Vector3(0, 0, -1).applyQuaternion(obj.quaternion).setY(0).normalize(); controls.target.copy(_a); camera.position.copy(_a).addScaledVector(back, m === 'plane' ? 45 : 30).add(new THREE.Vector3(0, m === 'plane' ? 14 : 10, 0)); }
 }
 
