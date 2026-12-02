@@ -671,6 +671,7 @@ export function initSim(ctx) {
   const TABS = { mission: ['wp'], fence: ['fence', 'excl'], rally: ['rally'], params: [], check: [], easa: [], scene: [], light: [] };
   let tab = 'mission';
   function setTab(t) {
+    if (map.hidden) toggleMap(true); // auto-show the planner when switching tabs
     tab = t; document.querySelectorAll('#simmap .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     document.querySelectorAll('#simmap .pane').forEach(p => p.hidden = p.dataset.pane !== t);
     $('#mapcv').hidden = ['params', 'check', 'scene', 'light'].includes(t); $('#mapwrap').style.display = $('#mapcv').hidden ? 'none' : '';

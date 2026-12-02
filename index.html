@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Slop Ljungbyhed</title>
+<title>Skysense3D – Ljungbyhed</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#c4d6e4;font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#1d2328}
   canvas{display:block}
@@ -44,9 +44,9 @@
   #modeBtns button[data-fm=RTL].on{background:#b8860b;border-color:#b8860b} #modeBtns button[data-fm=AUTO].on{background:#0b6e8a;border-color:#0b6e8a}
   #simhud .row{display:flex;gap:10px;align-items:flex-start} #adi{flex:none;width:110px;height:110px}
   #simmap canvas[hidden]{display:none} #simmap{max-height:calc(100vh - 60px);overflow:auto}
-  #simmap .tabs{display:flex;gap:2px;margin-bottom:6px;border-bottom:1px solid #d5dce1} #simmap .tab{border:none!important;border-radius:6px 6px 0 0!important;background:none!important;color:#56636c;padding:4px 10px!important}
+  #simmap .tabs{display:flex;gap:2px;margin-bottom:6px;border-bottom:1px solid #d5dce1;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none} #simmap .tabs::-webkit-scrollbar{display:none} #simmap .tab{border:none!important;border-radius:6px 6px 0 0!important;background:none!important;color:#56636c;padding:4px 8px!important;white-space:nowrap;flex-shrink:0;font-size:11.5px}
   #simmap .tab.on{background:#0b6e8a!important;color:#fff} #simmap .pane{margin-top:4px}
-  #simmap .scroll{max-height:300px;overflow:auto;border:1px solid #e1e6ea;border-radius:6px}
+  #simmap .scroll{max-height:min(300px,40vh);overflow:auto;border:1px solid #e1e6ea;border-radius:6px}
   #paramList{border-collapse:collapse;width:100%;font-size:11.5px} #paramList td{border-bottom:1px solid #eef1f3;padding:4px 5px;vertical-align:top} #paramList tr.grp td{background:#eef4f7;font-weight:700;color:#0b6e8a}
   #paramList tr.chg td:first-child{border-left:3px solid #ffb02e} #paramList .pd{color:#56636c} #paramList .old{color:#8a969e;font-size:10px} #paramList label.bit{display:block;white-space:nowrap} #paramList select{max-width:170px}
   #checkList .chk{display:flex;gap:7px;padding:6px 8px;border-bottom:1px solid #eef1f3;line-height:1.4} #checkList .chk.fail{background:#fff1ef} #checkList .chk.warn{background:#fffaea}
@@ -87,7 +87,7 @@
   #mapGrip:hover{opacity:1} #simmap.dock #mapGrip{width:8px;height:100%;cursor:ew-resize;background:linear-gradient(90deg,#0b6e8a66,transparent);border-radius:0}
   #simmap .mbar{display:flex;gap:8px;align-items:center;margin-bottom:5px} #simmap .mbar span{flex:1;color:#56636c}
   #simmap canvas{display:block;width:100%;height:100%;border-radius:6px;cursor:crosshair;touch-action:none}
-  #simmap .mrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px}
+  #simmap .mrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px;font-size:11.5px}
   #simmap input[type=number]{width:52px;font:inherit} #simmap select{font:inherit}
   #simmap button{font:inherit;border:1px solid #c5ced5;background:#fff;border-radius:6px;padding:3px 8px;cursor:pointer}
   #simmap button.primary{background:#0b6e8a;color:#fff;border-color:#0b6e8a} #simmap button.on{background:#ffd23a;border-color:#d6a900}
@@ -100,7 +100,10 @@
   #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#c4d6e4;z-index:10}
   #loading .card{background:#fff;border-radius:12px;padding:20px 24px;width:min(440px,88vw);box-shadow:0 4px 24px rgba(0,0,0,.12)}
   #loading h2{margin:0 0 10px;font-size:17px}
-  #log{margin:0;padding-left:18px;color:#3b464e;font-size:12.5px}
+  #loadBar{height:6px;background:#e1e6ea;border-radius:3px;margin:10px 0 6px;overflow:hidden}
+  #loadBar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#0b6e8a,#2f8f4e);border-radius:3px;transition:width .4s ease}
+  #loadStep{color:#56636c;font-size:12px;min-height:1.4em}
+  #log{margin:0;padding-left:18px;color:#3b464e;font-size:12.5px;display:none}
   #err{color:#a3261b;margin-top:10px;font-size:12.5px;display:none}
 </style>
 <script type="importmap">
@@ -112,13 +115,15 @@
 </head>
 <body>
 <div id="loading"><div class="card">
-  <h2>Building Ljungbyhed…</h2>
+  <h2>Loading Ljungbyhed…</h2>
+  <div id="loadBar"><i></i></div>
+  <div id="loadStep">Initialising…</div>
   <ol id="log"></ol>
   <div id="err"></div>
 </div></div>
 
 <div id="hud" hidden>
-  <h1>Slop Ljungbyhed</h1>
+  <h1>Ljungbyhed ESTL</h1>
   <div class="sub">Ljungbyhed, Skåne · ESTL · 2025 laser scan</div>
   <div class="btns">
     <button data-mode="orbit" class="on">Free</button>
@@ -228,7 +233,8 @@ const inBounds = (p, m = 0) => Math.abs(p[0]) <= W / 2 - m && Math.abs(p[1]) <= 
 
 // ---------------------------------------------------------------- utils
 const $ = s => document.querySelector(s);
-function log(msg) { const li = document.createElement('li'); li.textContent = msg; $('#log').appendChild(li); return li; }
+let _loadPct = 0;
+function log(msg, pct) { const li = document.createElement('li'); li.textContent = msg; $('#log').appendChild(li); if (pct != null) { _loadPct = pct; $('#loadBar i').style.width = pct + '%'; } $('#loadStep').textContent = msg; return li; }
 let seed = 1234567;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const hash = n => { n = Math.imul((n ^ 61) ^ (n >>> 16), 9); n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); return (n ^ (n >>> 15)) >>> 0; };
@@ -794,18 +800,15 @@ addEventListener('keydown', e => {
 });
 
 // ---------------------------------------------------------------- camera modes & loop
-// while flying with the planner open, the title/view panel and the light panel move into the planner's Scene and Light tabs
+// Scene and Light panels always live inside the planner's Scene and Light tabs
 function placeWidgets() {
-  const into = !!sim?.active && !$('#simmap').hidden;
-  // Scene and Light panels → their planner tabs
   for (const [id, pane] of [['hud', 'scene'], ['light', 'light']]) {
     const el = $('#' + id), host = document.querySelector(`#simmap [data-pane="${pane}"]`);
-    if (into) { if (el.parentNode !== host) host.appendChild(el); el.classList.add('moved'); }
-    else { if (el.parentNode !== document.body) document.body.appendChild(el); el.classList.remove('moved'); }
+    if (el.parentNode !== host) host.appendChild(el);
+    el.classList.add('moved'); el.hidden = false;
   }
-  if (!into && mapEl.querySelector('.tab.on')?.dataset.tab?.match(/scene|light/)) sim?.setTab('mission');
 }
-new MutationObserver(placeWidgets).observe($('#simmap'), { attributes: true, attributeFilter: ['hidden'] });
+// placeWidgets is called once after init; no MutationObserver needed
 let mode = 'orbit'; const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 document.querySelectorAll('#hud button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 function setMode(m) {
@@ -972,18 +975,22 @@ function keepAboveGround() {
 }
 async function start() {
   try {
-    log('Loading laser-scan terrain, roofs and trees…');
+    log('Loading laser-scan terrain, roofs and trees…', 5);
     const [L, osm] = await Promise.all([loadLidar(), loadOSM()]);
-    log(osm ? `OpenStreetMap: ${osm.elements.length.toLocaleString()} features` : 'OpenStreetMap unavailable; using laser-scan buildings only');
-    log('Building scene…'); await new Promise(r => setTimeout(r, 30));
+    log(osm ? `OpenStreetMap: ${osm.elements.length.toLocaleString()} features` : 'OpenStreetMap unavailable; using laser-scan buildings only', 40);
+    log('Building scene…', 50); await new Promise(r => setTimeout(r, 30));
     build(L, osm); applyLight(); loadPanos();
+    log('Initialising drone simulation…', 70);
     sim = initSim({ THREE, camera, controls, scene, world, toLocal, mapImage: L.tex.image, W, H });
     let instructor = null; try { instructor = initInstructor(THREE); } catch (e) { console.warn('Instructor unavailable', e); }
     academy = initAcademy({ sim, instructor, enterSim: () => setMode('sim'), exitSim: () => setMode('orbit') });
     if (new URLSearchParams(location.search).has('academy')) setMode('academy');
-    try { log('Growing detailed trees (EZ-Tree)…'); ezTrees = initEzTrees({ THREE, scene, groups: world.treeGroups, gy: world.gy }); } catch (e) { console.warn('EZ-Tree failed, keeping simple trees', e); }
+    try { log('Growing detailed trees (EZ-Tree)…', 85); ezTrees = initEzTrees({ THREE, scene, groups: world.treeGroups, gy: world.gy }); } catch (e) { console.warn('EZ-Tree failed, keeping simple trees', e); }
     try { vr = initVR({ THREE, renderer, camera, scene, sim, enterSim: () => { if (!sim.active) setMode('sim'); }, quality: vrQuality }); } catch (e) { console.warn('VR unavailable', e); }
-    $('#loading').style.display = 'none'; $('#hud').hidden = false; $('#light').hidden = false;
+    log('Ready', 100);
+    $('#loading').style.display = 'none';
+    // hud and light panels live only inside the planner's Scene and Light tabs — place them now
+    placeWidgets();
   } catch (e) { console.error(e); const el = $('#err'); el.style.display = 'block'; el.textContent = e.message + (location.protocol === 'file:' ? ' — open this page through a web server (see README), not as a file.' : ''); }
 }
 window.__view = (x, z, dx, dy, dz) => { const y = world ? 0 : 0; controls.target.set(x, y, z); camera.position.set(x + dx, y + dy, z + dz); controls.update(); };
