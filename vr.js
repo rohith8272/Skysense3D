@@ -104,8 +104,8 @@ export function initVR({ THREE, renderer, camera, scene, sim, enterSim, quality 
   function drawPanel() {
     const s = sim.state, W = pc.width, H = pc.height, g = pg;
     g.fillStyle = '#0d1216'; g.fillRect(0, 0, W, H); g.strokeStyle = '#3b4650'; g.lineWidth = 4; g.strokeRect(2, 2, W - 4, H - 4);
-    const mode = s.mode === 'AUTO' ? `AUTO ${s.wpi + 1}/${s.wp.length}` : s.mode;
-    const mc = { DISARMED: '#9aa7b0', LOITER: '#7cf29a', AUTO: '#6bc5ff', RTL: '#ffcf6b', SMART_RTL: '#ffcf6b', LAND: '#ffcf6b', BRAKE: '#ffcf6b', TAKEOFF: '#6bc5ff', CRASHED: '#ff6b5b' }[s.mode] || '#fff';
+    const mode = s.mode === 'AUTO' ? `AUTO ${s.wpi + 1}/${s.wp.length}` : s.mode.replace('_', ' ');
+    const mc = { DISARMED: '#9aa7b0', LOITER: '#7cf29a', ALT_HOLD: '#a6e86b', AUTO: '#6bc5ff', RTL: '#ffcf6b', SMART_RTL: '#ffcf6b', LAND: '#ffcf6b', BRAKE: '#ffcf6b', TAKEOFF: '#6bc5ff', CRASHED: '#ff6b5b' }[s.mode] || '#fff';
     g.fillStyle = mc; g.font = 'bold 44px system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(mode, 22, 56);
     const bat = s.battery, bc = bat < 20 ? '#ff6b5b' : bat < 35 ? '#ffcf6b' : '#7cf29a';
     g.strokeStyle = '#9aa7b0'; g.lineWidth = 3; g.strokeRect(W - 190, 22, 140, 40); g.fillRect(W - 50, 34, 8, 16);

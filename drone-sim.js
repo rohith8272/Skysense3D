@@ -137,16 +137,10 @@ export function initSim(ctx) {
   const letter = (t, fg, bg) => canvasTex((g) => { if (bg) { g.fillStyle = bg; g.beginPath(); g.arc(32, 32, 28, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); } g.fillStyle = fg; g.font = 'bold 32px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 32, 34); });
   const homePad = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.2, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd23a', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }));
   homePad.add(new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: letter('H', '#ffd23a'), transparent: true, polygonOffset: true, polygonOffsetFactor: -4 })));
-  const pilot = new THREE.Group(); { // the remote pilot standing next to the pad
-    const m = new THREE.MeshStandardMaterial({ color: '#ff7a00', roughness: .7 }), skin = new THREE.MeshStandardMaterial({ color: '#d9a77c' });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 1.1, 10), m); body.position.y = 0.95; pilot.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), skin); head.position.y = 1.68; pilot.add(head);
-    for (const s of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.45, 6), new THREE.MeshStandardMaterial({ color: '#2b3540' })); leg.position.set(s * 0.1, 0.22, 0); pilot.add(leg); }
-    pilot.traverse(o => o.castShadow = true);
-  }
-  const groupOps = new THREE.Group(); groupOps.visible = false; scene.add(groupOps); groupOps.add(homePad, pilot);
+  const pilot = new THREE.Object3D(); // invisible: marks where the remote pilot stands (eye for pilot view, line of sight and VR)
+  const groupOps = new THREE.Group(); groupOps.visible = false; scene.add(groupOps); groupOps.add(homePad);
   const pathGroup = new THREE.Group(), fenceGroup = new THREE.Group(), rallyGroup = new THREE.Group(); groupOps.add(pathGroup, fenceGroup, rallyGroup);
-  function placeHome() { S.home.y = homeGround(); homePad.position.set(S.home.x, S.home.y + 0.05, S.home.z); pilot.position.set(S.home.x + 4, world.gy(S.home.x + 4, S.home.z - 3), S.home.z - 3); }
+  function placeHome() { S.home.y = homeGround(); homePad.position.set(S.home.x, S.home.y + 0.05, S.home.z); pilot.position.set(S.home.x + 4, world.gy(S.home.x + 4, S.home.z - 3), S.home.z - 3); pilot.updateMatrixWorld?.(); }
   placeHome();
   // ---- the remote pilot's eye and visual line of sight (laser-scan surface: ground, roofs, tree crowns)
   const _eye = new V3();
@@ -296,8 +290,28 @@ export function initSim(ctx) {
     if (S.mode === 'CRASHED') return;
     if (S.armed) return say('Already armed');
     if (!arm()) return;
-    S.mode = 'TAKEOFF'; S.takeoffTarget = feetY() + 5; say('Arming. Takeoff to 5 m, then LOITER'); emit('takeoff');
+    S.mode = 'TAKEOFF'; S.takeoffTarget = feetY() + 5; say(`Arming. Takeoff to 5 m, then ${S.manual === 'ALT_HOLD' ? 'ALT HOLD' : 'LOITER'}`); emit('takeoff');
   }
+  const MODE_NAME = { ALT_HOLD: 'ALT HOLD', LOITER: 'LOITER' };
+  function pickMode(m) { // the four flight-mode buttons next to the HUD
+    if (S.mode === 'CRASHED') return;
+    if (m === 'ALT_HOLD' || m === 'LOITER') {
+      S.manual = m;
+      if (!S.armed) say(`${MODE_NAME[m]} selected. It is used after take-off (T)`);
+      else if (S.mode !== m && S.mode !== 'TAKEOFF') { if (S.mission) S.paused = true; S.mode = m; say(m === 'ALT_HOLD' ? 'ALT HOLD: holds height only. It drifts, you cancel the drift yourself' : 'LOITER: holds position, you fly with the sticks'); emit('mode', { mode: m }); updateButtons(); }
+    } else if (m === 'RTL') { if (!S.armed) say('Arm and take off first (T)'); else if (S.mode !== 'RTL') setMode('RTL'); }
+    else if (m === 'AUTO') {
+      if (!S.wp.length) { say('AUTO needs a mission: press M and add waypoints'); toggleMap?.(true); }
+      else if (S.mission && S.paused) pauseMission(); // resume
+      else if (!(S.mission && (S.mode === 'AUTO' || S.mode === 'TAKEOFF'))) startMission();
+    }
+    modeBtns();
+  }
+  function modeBtns() {
+    const cur = S.armed ? S.mode : S.manual, on = cur === 'TAKEOFF' ? (S.mission ? 'AUTO' : S.manual) : cur;
+    document.querySelectorAll('#modeBtns [data-fm]').forEach(b => { b.classList.toggle('on', b.dataset.fm === on); b.classList.toggle('pre', !S.armed && b.dataset.fm === S.manual); b.disabled = b.dataset.fm === 'RTL' && !S.armed; });
+  }
+  document.querySelectorAll('#modeBtns [data-fm]').forEach(b => b.onclick = () => { pickMode(b.dataset.fm); b.blur(); }); // blur: Space must not re-press the button
   function land() { if (S.armed && S.mode !== 'DISARMED') setMode('LAND'); }
   function rth() { if (S.armed && S.mode !== 'DISARMED') setMode('RTL'); }
   function startMission() {
@@ -309,7 +323,7 @@ export function initSim(ctx) {
     emit('mission_start'); updateButtons();
   }
   function pauseMission() {
-    if (S.mission && (S.mode === 'AUTO' || S.mode === 'TAKEOFF')) { S.mode = 'LOITER'; S.paused = true; say('Mission paused (LOITER). Space resumes.'); }
+    if (S.mission && (S.mode === 'AUTO' || S.mode === 'TAKEOFF')) { S.mode = S.manual; S.paused = true; say(`Mission paused (${S.manual === 'ALT_HOLD' ? 'ALT HOLD' : 'LOITER'}). Space resumes.`); }
     else if (S.paused && S.mission) { S.mode = 'AUTO'; S.paused = false; say('Mission resumed'); }
     updateButtons();
   }
@@ -326,10 +340,10 @@ export function initSim(ctx) {
     else if (k === ' ') holdOrResume();
     else if (MOVE.includes(k)) takeOver();
   }
-  function holdOrResume() { if (S.mission) pauseMission(); else if (['RTL', 'LAND', 'SMART_RTL', 'BRAKE'].includes(S.mode)) { S.mode = 'LOITER'; say('LOITER: holding position'); updateButtons(); } }
-  function takeOver() { if (!['AUTO', 'RTL', 'SMART_RTL', 'BRAKE'].includes(S.mode)) return; const was = S.mode; S.mode = 'LOITER'; S.paused = S.mission; say(`Pilot took control (${was} → LOITER)${S.mission ? (S.vr ? '. Press A to resume the mission.' : '. Space resumes the mission.') : ''}`); emit('override', { from: was }); updateButtons(); }
+  function holdOrResume() { if (S.mission) pauseMission(); else if (['RTL', 'LAND', 'SMART_RTL', 'BRAKE'].includes(S.mode)) { S.mode = S.manual; say(`${S.manual === 'ALT_HOLD' ? 'ALT HOLD' : 'LOITER'}: you have control`); updateButtons(); } }
+  function takeOver() { if (!['AUTO', 'RTL', 'SMART_RTL', 'BRAKE'].includes(S.mode)) return; const was = S.mode; S.mode = S.manual; S.paused = S.mission; say(`Pilot took control (${was} → ${S.manual === 'ALT_HOLD' ? 'ALT HOLD' : 'LOITER'})${S.mission ? (S.vr ? '. Press A to resume the mission.' : '. Space resumes the mission.') : ''}`); emit('override', { from: was }); updateButtons(); }
   // VR controller sticks (Mode 2), each axis -1..1; fast = trigger held
-  S.ext = { fwd: 0, right: 0, up: 0, yaw: 0, fast: false }; S.vr = false;
+  S.manual = 'LOITER'; S.ext = { fwd: 0, right: 0, up: 0, yaw: 0, fast: false }; S.vr = false;
   function setStick(o) { Object.assign(S.ext, o); const e = S.ext; if (S.active && Math.max(Math.abs(e.fwd), Math.abs(e.right), Math.abs(e.up), Math.abs(e.yaw)) > 0.35) takeOver(); }
   const cl1 = v => Math.max(-1, Math.min(1, v));
   addEventListener('keydown', e => onKey(e, true)); addEventListener('keyup', e => onKey(e, false));
@@ -337,7 +351,7 @@ export function initSim(ctx) {
   const ax = (p, n) => (p.some(k => keys[k]) ? 1 : 0) - (n.some(k => keys[k]) ? 1 : 0);
 
   // ---------------------------------------------------------------- physics step
-  const _d = new V3(), _vd = new V3(), _f = new V3(), _r = new V3(), _q = new THREE.Quaternion(), _qy = new THREE.Quaternion(), _up = new V3(0, 1, 0);
+  const _ah = new V3(), _d = new V3(), _vd = new V3(), _f = new V3(), _r = new V3(), _q = new THREE.Quaternion(), _qy = new THREE.Quaternion(), _up = new V3(0, 1, 0);
   function goTo(tx, tz, ty, spd, Pm, out) { // fly towards a 3D point with WP-style speed limits; returns distance
     _d.set(tx - S.pos.x, ty - feetY(), tz - S.pos.z); const dist = _d.length(), hd = Math.hypot(_d.x, _d.z);
     const s = Math.min(spd, Math.sqrt(2 * 2.5 * hd) + 0.2), vy = THREE.MathUtils.clamp(_d.y * 1.2, -P.WP_SPD_DN, P.WP_SPD_UP);
@@ -352,13 +366,14 @@ export function initSim(ctx) {
     let yawRate = 0; _vd.set(0, 0, 0);
     const aglNow = feetY() - surface(S.pos.x, S.pos.z), wpSpd = Math.min(17, P.WP_SPD);
 
-    if (S.mode === 'LOITER') {
+    if (S.mode === 'LOITER' || S.mode === 'ALT_HOLD') {
       yawRate = -cl1(ax(['arrowright', 'e'], ['arrowleft', 'q']) + E.yaw) * Pf.yaw * rad;
       _vd.addScaledVector(fwd, cl1(ax(['w'], ['s']) + E.fwd) * Pf.h).addScaledVector(right, cl1(ax(['d'], ['a']) + E.right) * Pf.h); if (_vd.length() > Pf.h) _vd.setLength(Pf.h);
-      const up = cl1(ax(['arrowup'], ['arrowdown']) + E.up); _vd.y = up * (up > 0 ? Pf.up : Pf.down);
+      const up = cl1(ax(['arrowup'], ['arrowdown']) + E.up); _vd.y = up * (up > 0 ? Pf.up : Pf.down); // centred stick = hold height (both modes)
+      if (S.mode === 'ALT_HOLD') { _ah.copy(_vd); _vd.x = _vd.z = 0; _ah.y = 0; _ah.divideScalar(Pf.h); } // ALT HOLD: the sticks lean the drone, no position hold
     } else if (S.mode === 'TAKEOFF') {
       const left = S.takeoffTarget - feetY(); _vd.y = Math.min(P.WP_SPD_UP, Math.max(0.4, left * 1.5));
-      if (left < 0.05) { if (S.mission) { S.mode = 'AUTO'; say('AUTO: heading to waypoint 1'); } else { S.mode = 'LOITER'; say(S.vr ? 'LOITER: left stick climbs and yaws, right stick flies' : 'LOITER: W/A/S/D move, ↑/↓ height, ←/→ yaw'); } updateButtons(); }
+      if (left < 0.05) { if (S.mission) { S.mode = 'AUTO'; say('AUTO: heading to waypoint 1'); } else { S.mode = S.manual; say(S.manual === 'ALT_HOLD' ? 'ALT HOLD: the drone holds height but drifts. You fly it with the keys' : S.vr ? 'LOITER: left stick climbs and yaws, right stick flies' : 'LOITER: W/A/S/D move, ↑/↓ height, ←/→ yaw'); } updateButtons(); }
     } else if (S.mode === 'AUTO') {
       const w = S.wp[S.wpi], r = goTo(w.x, w.z, homeGround() + w.alt, Math.min(17, w.speed ?? wpSpd), Pf, _vd);
       if (r.dy > 2 && aglNow < 15) { const k = 1 / Math.max(1, Math.hypot(_vd.x, _vd.z)); _vd.x *= k; _vd.z *= k; } // climb clear of obstacles first
@@ -367,7 +382,7 @@ export function initSim(ctx) {
         emit('wp_reached', { i: S.wpi }); S.wpi++;
         if (S.wpi >= S.wp.length) {
           S.mission = false; emit('mission_done');
-          if (S.endAction === 'rth') setMode('RTL'); else if (S.endAction === 'land') setMode('LAND'); else { S.mode = 'LOITER'; say('Mission complete: LOITER'); }
+          if (S.endAction === 'rth') setMode('RTL'); else if (S.endAction === 'land') setMode('LAND'); else { S.mode = S.manual; say('Mission complete: ' + (S.manual === 'ALT_HOLD' ? 'ALT HOLD' : 'LOITER')); }
           updateButtons();
         } else say(`Waypoint ${S.wpi} reached → ${S.wpi + 1}`, 2);
       }
@@ -377,7 +392,7 @@ export function initSim(ctx) {
       if (R.phase === 1) { const r = goTo(R.x, R.z, ty, spd, Pf, _vd); yawRate = yawTo(R.x, R.z, r.hd); if (hd < 1) { R.phase = 2; R.loit = P.RTL_LOIT_TIME / 1000; say(`Over ${R.rally ? 'rally point R' + R.rally : 'home'}: loiter ${R.loit.toFixed(0)} s`); } }
       if (R.phase === 2) { goTo(R.x, R.z, ty, 2, Pf, _vd); _vd.y = 0; R.loit -= dt; if (R.loit <= 0) { R.phase = 3; } }
       if (R.phase === 3) {
-        if (P.RTL_ALT_FINAL_M > 0) { const tf = homeGround() + P.RTL_ALT_FINAL_M; _vd.y = THREE.MathUtils.clamp((tf - feetY()) * 1.2, -P.WP_SPD_DN, P.WP_SPD_UP); if (Math.abs(tf - feetY()) < 0.3) { S.mode = 'LOITER'; say(`RTL finished at RTL_ALT_FINAL_M = ${P.RTL_ALT_FINAL_M} m`); emit('rtl_done'); updateButtons(); } }
+        if (P.RTL_ALT_FINAL_M > 0) { const tf = homeGround() + P.RTL_ALT_FINAL_M; _vd.y = THREE.MathUtils.clamp((tf - feetY()) * 1.2, -P.WP_SPD_DN, P.WP_SPD_UP); if (Math.abs(tf - feetY()) < 0.3) { S.mode = S.manual; say(`RTL finished at RTL_ALT_FINAL_M = ${P.RTL_ALT_FINAL_M} m`); emit('rtl_done'); updateButtons(); } }
         else { S.mode = 'LAND'; emit('rtl_done'); updateButtons(); }
       }
     } else if (S.mode === 'SMART_RTL') {
@@ -391,9 +406,10 @@ export function initSim(ctx) {
 
     if (S.armed && S.mode !== 'DISARMED') {
       _d.copy(_vd).sub(S.vel).multiplyScalar(2.2);
+      if (S.mode === 'ALT_HOLD') { _d.x = _ah.x * Pf.acc * 0.9 - S.vel.x * 0.12; _d.z = _ah.z * Pf.acc * 0.9 - S.vel.z * 0.12; } // lean = acceleration, only light drag: it keeps drifting
       const hA = Math.hypot(_d.x, _d.z), amax = S.mode === 'BRAKE' ? 8 : Pf.acc; if (hA > amax) { _d.x *= amax / hA; _d.z *= amax / hA; }
       _d.y = THREE.MathUtils.clamp(_d.y, -4, 4); S.acc.lerp(_d, 1 - Math.exp(-dt * 10));
-      S.vel.addScaledVector(S.acc, dt); S.pos.addScaledVector(S.vel, dt); S.yaw += yawRate * dt;
+      S.vel.addScaledVector(S.acc, dt); if (S.mode === 'ALT_HOLD') { const hv = Math.hypot(S.vel.x, S.vel.z); if (hv > 17) { S.vel.x *= 17 / hv; S.vel.z *= 17 / hv; } } S.pos.addScaledVector(S.vel, dt); S.yaw += yawRate * dt;
     } else S.acc.set(0, 0, 0);
 
     const mX = W / 2 - 15, mZ = H / 2 - 15;
@@ -406,7 +422,7 @@ export function initSim(ctx) {
         const hv = Math.hypot(S.vel.x, S.vel.z), vv = -S.vel.y, obst = sf - world.gy(S.pos.x, S.pos.z);
         if (hv > 3 || vv > 3 || (obst > 0.6 && hv > 1.5)) return crash(obst > 0.6 ? `hit ${obst > 4 ? 'a tree or building' : 'an obstacle'} at ${hv.toFixed(1)} m/s` : `hit the ground at ${Math.max(hv, vv).toFixed(1)} m/s`);
         S.pos.y = sf + bottom(); S.vel.y = Math.max(0, S.vel.y); S.vel.x *= 0.5; S.vel.z *= 0.5;
-        if (S.mode === 'LAND' || (S.mode === 'LOITER' && (keys.arrowdown || S.ext.up < -0.5))) { S.landedT += dt; if (S.landedT > 0.6 || S.mode === 'LAND') { S.armed = false; S.mode = 'DISARMED'; S.vel.set(0, 0, 0); S.landedT = 0; say(obst > 0.6 ? 'Landed (on a roof or tree top!) and disarmed' : 'Landed and disarmed'); emit('landed', { obst, dHome: Math.hypot(S.pos.x - S.home.x, S.pos.z - S.home.z) }); updateButtons(); } }
+        if (S.mode === 'LAND' || ((S.mode === 'LOITER' || S.mode === 'ALT_HOLD') && (keys.arrowdown || S.ext.up < -0.5))) { S.landedT += dt; if (S.landedT > 0.6 || S.mode === 'LAND') { S.armed = false; S.mode = 'DISARMED'; S.vel.set(0, 0, 0); S.landedT = 0; say(obst > 0.6 ? 'Landed (on a roof or tree top!) and disarmed' : 'Landed and disarmed'); emit('landed', { obst, dHome: Math.hypot(S.pos.x - S.home.x, S.pos.z - S.home.z) }); updateButtons(); } }
       } else S.landedT = 0;
     }
     if (S.mode === 'DISARMED') { S.vel.set(0, 0, 0); const sf = surface(S.pos.x, S.pos.z); if (feetY() < sf || feetY() > sf + 0.05) S.pos.y = Math.max(sf, Math.min(feetY(), sf)) + bottom(); }
@@ -503,7 +519,7 @@ export function initSim(ctx) {
   function hud() {
     const rh = relH(), a = agl(), dH = Math.hypot(S.pos.x - S.home.x, S.pos.z - S.home.z), hs = Math.hypot(S.vel.x, S.vel.z), at = attitude();
     const bat = S.battery, bc = bat < 20 ? '#ff6b5b' : bat < 35 ? '#ffcf6b' : '#7cf29a';
-    const mode = S.mode === 'AUTO' ? `AUTO ${S.wpi + 1}/${S.wp.length}` : S.mode, warn = warnings(a, dH);
+    const mode = S.mode === 'AUTO' ? `AUTO ${S.wpi + 1}/${S.wp.length}` : S.mode.replace('_', ' '), warn = warnings(a, dH);
     const pv = S.cam === 'pilot' ? pilotInfo() : null;
     $('#simdata').innerHTML =
       `<span class="mode m-${S.mode}">${mode}</span> <span style="color:${bc}">▮ ${bat.toFixed(0)}%</span> · ${S.easa.cls} / ${S.easa.sub}${P.FENCE_ENABLE ? ' · fence on' : ''}<br>` +
@@ -627,7 +643,29 @@ export function initSim(ctx) {
     view.cx = x - (px - cv.width / 2) * view.s; view.cz = z - (py - cv.height / 2) * view.s; drawMap();
   }, { passive: false });
   function changed() { rebuildPath(); rebuildFence(); rebuildRally(); drawMap(); updateButtons(); }
-  function toggleMap(show = map.hidden) { map.hidden = !show; if (show) drawMap(); }
+  function toggleMap(show = map.hidden) { map.hidden = !show; if (show) { sizeMap(); drawMap(); } }
+  // ---- planner layout: floating (drag the top-left corner to resize) or docked as a sidebar on the right (drag its left edge)
+  const LAY = Object.assign({ dock: false, mw: 560, mh: 300, dw: 440 }, (() => { try { return JSON.parse(localStorage.getItem('ljb-planner')) || {}; } catch { return {}; } })());
+  const wrap = $('#mapwrap'), grip = $('#mapGrip'), root = document.documentElement;
+  function applyLayout() {
+    LAY.mw = THREE.MathUtils.clamp(LAY.mw, 380, Math.max(380, innerWidth - 40)); LAY.mh = THREE.MathUtils.clamp(LAY.mh, 180, Math.max(180, innerHeight - 220)); LAY.dw = THREE.MathUtils.clamp(LAY.dw, 340, Math.max(340, Math.min(900, innerWidth - 300)));
+    map.classList.toggle('dock', LAY.dock); $('#bDock').textContent = LAY.dock ? '⧉ Float' : '⇥ Dock'; $('#bDock').title = LAY.dock ? 'Float as a window again' : 'Dock as a sidebar on the right';
+    root.style.setProperty('--mw', LAY.mw + 'px'); root.style.setProperty('--mh', (LAY.dock ? Math.round(Math.min(LAY.dw * 0.8, innerHeight * 0.5)) : LAY.mh) + 'px'); root.style.setProperty('--dw', LAY.dw + 'px');
+    const dockW = LAY.dock && !map.hidden ? LAY.dw : 0; root.style.setProperty('--dockw', dockW + 'px');
+    if (window.__dockW !== dockW) { window.__dockW = dockW; dispatchEvent(new Event('resize')); } // the 3D view gives the sidebar its space
+    sizeMap();
+  }
+  function sizeMap() { if (map.hidden) return; const w = Math.max(200, Math.round(wrap.clientWidth)), h = Math.max(120, Math.round(wrap.clientHeight)); if (w !== cv.width || h !== cv.height) { cv.width = w; cv.height = h; drawMap(); } }
+  function saveLayout() { try { localStorage.setItem('ljb-planner', JSON.stringify(LAY)); } catch {} }
+  new ResizeObserver(sizeMap).observe(wrap); new MutationObserver(applyLayout).observe(map, { attributes: true, attributeFilter: ['hidden'] });
+  grip.onpointerdown = e => {
+    e.preventDefault(); grip.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, w0 = LAY.dock ? LAY.dw : LAY.mw, h0 = LAY.mh;
+    grip.onpointermove = m => { const w = w0 + (x0 - m.clientX); if (LAY.dock) LAY.dw = w; else { LAY.mw = w; LAY.mh = h0 + (y0 - m.clientY); } applyLayout(); };
+    grip.onpointerup = grip.onpointercancel = () => { grip.onpointermove = grip.onpointerup = grip.onpointercancel = null; saveLayout(); };
+  };
+  $('#bDock').onclick = () => { LAY.dock = !LAY.dock; applyLayout(); saveLayout(); };
+  addEventListener('resize', () => { if (!map.hidden) { applyLayout(); } });
+  applyLayout();
 
   // ---- toolbars
   const TABS = { mission: ['wp'], fence: ['fence', 'excl'], rally: ['rally'], params: [], check: [], easa: [] };
@@ -644,7 +682,7 @@ export function initSim(ctx) {
   document.querySelectorAll('#simmap .tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
   document.querySelectorAll('#simmap [data-tool]').forEach(b => b.onclick = () => { S.tool = S.tool === b.dataset.tool && b.dataset.tool === 'home' ? 'wp' : b.dataset.tool; syncTools(); });
   function updateButtons() {
-    const b = $('#bStart'); if (!b) return;
+    modeBtns(); const b = $('#bStart'); if (!b) return;
     b.textContent = S.mission ? (S.paused ? 'Resume' : 'Pause') : S.armed ? 'Fly mission (AUTO)' : 'Take off & fly mission';
     $('#bClear').disabled = $('#bUndo').disabled = S.mission;
   }
@@ -833,7 +871,7 @@ export function initSim(ctx) {
   const api = {
     get active() { return S.active; }, state: S, params: P, events, emit, preflight, renderCheck, setParam, setTab, setCam, showParts, PARTS, attitude, relH, agl, fenceState, bldDist,
     get armed() { return S.armed; }, get mode() { return S.mode; }, get tab() { return tab; }, PARAMS, CLASSES, SUBS, syncEasa,
-    showAxes(v) { axes.visible = v; }, pilotInfo, losTo, setStick, holdOrResume, warnings, eyePos: () => eyePos(new V3()), pilot,
+    showAxes(v) { axes.visible = v; }, pilotInfo, losTo, setStick, holdOrResume, pickMode, warnings, eyePos: () => eyePos(new V3()), pilot,
     setVR(on) { S.vr = on; if (on) setCam('pilot'); else setCam('chase'); }, toggleMap, say, takeoff, land, rth, startMission, demoMission() { demoMission(); changed(); }, changed,
     resetAll() { for (const p of PARAMS) P[p.n] = p.def; S.fence = { incl: [], excl: [] }; S.rally = []; demoMission(); S.battery = 100; resetToHome(); changed(); },
     start() {

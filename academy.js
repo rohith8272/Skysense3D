@@ -102,7 +102,7 @@ export function initAcademy({ sim, enterSim, exitSim, instructor: ins = null }) 
         <p>The coloured arrows on the drone show its axes:</p>
         <ul><li><b style="color:#d42c22">Roll</b>: rotation around the nose–tail axis (tilt left or right).</li><li><b style="color:#1f9e45">Pitch</b>: rotation around the left–right axis (nose up or down).</li><li><b style="color:#0a6fe0">Yaw</b>: rotation around the vertical axis (heading).</li></ul>
         <p>The round instrument at the bottom left is the <b>attitude indicator</b>: blue sky, brown ground. The yellow symbol is the drone. The number below is the heading.</p>`,
-        task: `Press ${k('T')} to arm and take off. Wait until the mode shows LOITER.`, check: () => S.mode === 'LOITER' && sim.relH() > 3 },
+        task: `Press ${k('T')} to arm and take off. Wait until the mode shows LOITER.`, check: () => (S.mode === 'LOITER' || S.mode === 'ALT_HOLD') && sim.relH() > 3 },
       { html: `<h3>Pitch</h3><p>To fly forward, a multirotor tips its nose down so that part of the thrust pushes it forward. Watch the attitude indicator and the green arrow.</p>`,
         task: `Hold ${k('W')} to fly forward until the pitch reaches about −15° (nose down). Then let go and watch it pitch up to brake.`, check: () => (ctx.v.minP ?? 0) < -12 },
       { html: `<h3>Roll</h3><p>Sideways flight works the same way: the drone rolls towards the side it wants to go.</p>`,
