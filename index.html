@@ -991,6 +991,8 @@ async function start() {
     $('#loading').style.display = 'none';
     // hud and light panels live only inside the planner's Scene and Light tabs — place them now
     placeWidgets();
+    // show the planner with the Scene tab so the user has view-mode buttons on first load
+    sim.toggleMap(true); sim.setTab('scene');
   } catch (e) { console.error(e); const el = $('#err'); el.style.display = 'block'; el.textContent = e.message + (location.protocol === 'file:' ? ' — open this page through a web server (see README), not as a file.' : ''); }
 }
 window.__view = (x, z, dx, dy, dz) => { const y = world ? 0 : 0; controls.target.set(x, y, z); camera.position.set(x + dx, y + dy, z + dz); controls.update(); };
