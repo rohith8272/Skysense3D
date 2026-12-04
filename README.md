@@ -148,13 +148,7 @@ The *Light* panel (top right) puts the sun where it really is over Ljungbyhed (5
 
 You can also set the light from the URL: `index.html?time=21:30&date=2026-06-21&overcast`.
 
-## 360° panoramas
 
-The scene shows clickable **360°** markers listed in `panos/panos.json`. Copy `panos/panos.example.json` to start. Without the file, a single marker over the airfield opens the ESTL virtual tour on 360photography.se in a new tab.
-
-Each entry has a `name`, a position given as `x`/`z` (local metres) or `lat`/`lon`, an optional `alt` for marker height, and either a `link` to open or an `image`. An `image` must be an equirectangular JPEG (2:1, e.g. 8192×4096), and it opens in the built-in viewer: drag to look, scroll to zoom, Esc to close. `heading` sets the starting view direction in degrees.
-
-The 360photography.se tour is someone else's photography. Only put its images in `panos/` with the photographer's permission. Ask them for the original equirectangular exports rather than pulling tiles out of the web tour.
 
 ## Rebuilding the data, or covering more area
 
