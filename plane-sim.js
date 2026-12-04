@@ -66,7 +66,7 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
     <div class="row"><div id="planedata"></div><div id="planemsg"></div></div>
     <details><summary>Keys</summary>W increase throttle · S decrease throttle<br>
     ↑/↓ pitch (nose up/down) · ←/→ or A/D roll (bank)<br>
-    Q/E yaw (rudder) · Shift faster · C camera (chase/cockpit) · F or Esc exit</details>
+    Q/E yaw (rudder) · Shift faster · C camera (side/chase/pilot) · F or Esc exit</details>
   `;
   hud.style.cssText = 'position:fixed;bottom:16px;left:16px;background:rgba(14,20,26,.82);color:#d0d4d8;padding:10px 14px;border-radius:8px;font:12px/1.5 system-ui,sans-serif;z-index:30;max-width:440px;backdrop-filter:blur(6px)';
   document.body.appendChild(hud);
@@ -273,8 +273,9 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
   }
 
   // ---- camera
-  let camMode = 'side'; // side | chase | cockpit
+  let camMode = 'side'; // side | chase | pilot
   const camTarget = new V3();
+  const camQ = new THREE.Quaternion(); // smoothed pilot-view quaternion
 
   function updateCamera(dt) {
     camTarget.lerp(S.pos, 5 * dt);
@@ -285,17 +286,39 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
       const side = new V3(S.pos.x + n[0] * 40, Math.max(S.pos.y + 3, gy(S.pos.x, S.pos.z) + 6), S.pos.z + n[1] * 40);
       camera.position.lerp(side, 2 * dt);
       camera.lookAt(camTarget);
+      camera.up.set(0, 1, 0);
     } else if (camMode === 'chase') {
       const behind = new V3(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
       const target = S.pos.clone().addScaledVector(behind, 25).add(new V3(0, 10, 0));
       target.y = Math.max(target.y, gy(target.x, target.z) + 3);
       camera.position.lerp(target, 3 * dt);
       camera.lookAt(camTarget);
-    } else if (camMode === 'cockpit') {
-      const fwd = new V3(Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch) * 0.3, Math.cos(S.yaw) * Math.cos(S.pitch));
-      camera.position.copy(S.pos).add(new V3(0, 1.0, 0));
-      const ahead = camera.position.clone().add(fwd.multiplyScalar(50));
-      camera.lookAt(ahead);
+      camera.up.set(0, 1, 0);
+    } else if (camMode === 'pilot') {
+      // Static pilot view — like a flight simulator cockpit cam.
+      // Camera is fixed inside the aircraft, looking forward through
+      // the windscreen, and tilts with the plane's orientation so the
+      // pilot feels roll, pitch and yaw exactly as in a real cockpit.
+
+      // Pilot eye position: slightly above and behind the plane origin
+      const eyeOffset = new V3(0, 1.4, 1.8); // up 1.4m, forward 1.8m from CG
+      eyeOffset.applyQuaternion(plane.quaternion);
+      camera.position.copy(S.pos).add(eyeOffset);
+
+      // Look direction: forward along aircraft axis, slightly down
+      // (pilots look slightly below the horizon to see instruments/runway)
+      const lookFwd = new V3(0, -0.08, 5);
+      lookFwd.applyQuaternion(plane.quaternion);
+      const lookAt = camera.position.clone().add(lookFwd);
+
+      // Up vector follows the aircraft's local up — this gives the
+      // banked-horizon effect that makes it feel like a real cockpit
+      const up = new V3(0, 1, 0).applyQuaternion(plane.quaternion);
+      camera.up.copy(up);
+      camera.lookAt(lookAt);
+
+      // Wider FOV in pilot view for peripheral vision
+      if (camera.fov !== 70) { camera.fov = 70; camera.updateProjectionMatrix(); }
     }
   }
 
@@ -336,9 +359,16 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
     update,
     state: S,
     cycleCam() {
-      const modes = ['side', 'chase', 'cockpit'];
+      const modes = ['side', 'chase', 'pilot'];
+      const prev = camMode;
       camMode = modes[(modes.indexOf(camMode) + 1) % modes.length];
-      say(`Camera: ${camMode}`, 2);
+      // restore FOV when leaving pilot view
+      if (prev === 'pilot' && camMode !== 'pilot') {
+        camera.fov = 55; camera.updateProjectionMatrix();
+        camera.up.set(0, 1, 0);
+      }
+      const labels = { side: 'Side view', chase: 'Chase cam', pilot: 'Pilot view' };
+      say(labels[camMode] || camMode, 2);
     },
   };
 }
