@@ -22,9 +22,10 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
 
   /* ---- tuning ---- */
   const THRUST     = 5;       // m/s² — low for LOS RC-style flying
-  const BASE_LIFT  = 0.045;   // lift coeff at zero AoA  → v²·0.045
-  const AOA_LIFT   = 0.30;    // extra lift per radian AoA → v²·(0.045+|aoa|·0.3)
+  const BASE_LIFT  = 0.025;   // 1 g at ~20 m/s level flight (400·0.025 ≈ 9.8)
+  const AOA_LIFT   = 0.18;    // takeoff at 12 m/s needs ~15° pitch
   const DRAG_K     = 0.012;   // high drag → top speed ≈ 20 m/s (72 km/h)
+  const STALL_AOA  = 20 * DEG; // stall limit — lift drops above this
   const PITCH_RATE = 2.2;     // rad/s — snappy for tight circuits
   const ROLL_RATE  = 3.5;     // rad/s
   const YAW_RATE   = 1.0;     // rad/s
@@ -163,8 +164,12 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
     // ---- forces (as accelerations, matching the arcade snippet)
     // thrust along forward
     const thrustAcc = fwd.clone().multiplyScalar(throttle * THRUST);
-    // lift along aircraft up: more speed or angle → more lift
-    const liftMag = speed * speed * (BASE_LIFT + Math.abs(aoa) * AOA_LIFT);
+    // lift along aircraft up — clamp AoA at stall angle, cap total lift
+    const aoaEff = Math.min(Math.abs(aoa), STALL_AOA);
+    let liftMag = speed * speed * (BASE_LIFT + aoaEff * AOA_LIFT);
+    // stall: drop lift past the stall angle
+    if (Math.abs(aoa) > STALL_AOA) liftMag *= Math.max(0, 1 - (Math.abs(aoa) - STALL_AOA) / (15 * DEG));
+    liftMag = THREE.MathUtils.clamp(liftMag, 0, 16); // cap at ~1.6 g
     const liftAcc = up.clone().multiplyScalar(liftMag);
     // drag opposing velocity
     const dragAcc = vel.clone().multiplyScalar(-speed * DRAG_K);
