@@ -15,11 +15,8 @@
   #hud button.on{background:#1d2328;color:#fff;border-color:#1d2328}
   #hud button:disabled{opacity:.4;cursor:default}
   #hud #vrBtn{background:#5b3cc4;color:#fff;border-color:#5b3cc4;font-weight:600}
-  #stats{margin-top:8px;color:#5a6670;font-size:11.5px}
   #note{margin-top:6px;color:#8a5a00;font-size:11.5px}
-  #credits{position:fixed;bottom:6px;right:calc(8px + var(--dockw,0px));left:8px;text-align:right;font-size:11px;color:#2b3338;pointer-events:none}
-  #credits span{background:rgba(255,255,255,.72);padding:3px 7px;border-radius:5px;pointer-events:auto;display:inline-block}
-  #credits a{color:inherit}
+  #creditsInline a{color:inherit}
   #light{position:fixed;top:12px;right:calc(12px + var(--dockw,0px));background:rgba(255,255,255,.88);backdrop-filter:blur(6px);border-radius:10px;padding:9px 11px;width:250px;box-shadow:0 2px 12px rgba(0,0,0,.12);font-size:12px}
   #light .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px}
   #light button{font:inherit;font-size:11.5px;border:1px solid #c5ced5;background:#fff;border-radius:6px;padding:3px 7px;cursor:pointer}
@@ -92,6 +89,9 @@
   #simmap button{font:inherit;border:1px solid #c5ced5;background:#fff;border-radius:6px;padding:3px 8px;cursor:pointer}
   #simmap button.primary{background:#0b6e8a;color:#fff;border-color:#0b6e8a} #simmap button.on{background:#ffd23a;border-color:#d6a900}
   #simmap button:disabled{opacity:.45;cursor:default}
+  .paramSection{margin-top:8px;border:1px solid #d0d7dd;border-radius:6px;padding:4px 8px}
+  .paramSection summary{cursor:pointer;font-weight:600;font-size:12px;color:#3a4a55}
+  .paramSection[open] summary{margin-bottom:6px}
   #pano{position:fixed;inset:0;background:#000;z-index:20}
   #pano .bar{position:absolute;top:0;left:0;right:0;display:flex;gap:10px;align-items:center;padding:8px 12px;background:rgba(0,0,0,.55);color:#fff;z-index:2;font-size:13px}
   #pano .bar a,#pano .bar button{color:#fff;font:inherit;background:none;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:3px 9px;cursor:pointer;text-decoration:none}
@@ -126,14 +126,9 @@
   <h1>Ljungbyhed ESTL</h1>
   <div class="sub">Ljungbyhed, Skåne · ESTL · 2025 laser scan</div>
   <div class="btns">
-    <button data-mode="orbit" class="on">Free</button>
-    <button data-mode="auto">Auto-orbit</button>
-    <button data-mode="plane">Follow aircraft</button>
-    <button data-mode="drone">Follow drone</button>
     <button data-mode="sim">Fly the drone (P)</button>
     <button data-mode="academy" class="acad">Drone Academy</button>
   </div>
-  <div id="stats"></div>
   <div id="note" hidden></div>
 </div>
 <div id="light" hidden>
@@ -152,31 +147,36 @@
 <div id="academy" hidden></div>
 <div id="simmap" hidden>
   <div class="mbar"><b>Planner</b><span id="mapinfo"></span><button id="bDock">⇥ Dock</button><button id="bFit">Fit</button><button id="bCloseMap" title="Hide (M)">✕</button></div>
-  <div class="tabs"><button class="tab on" data-tab="mission">Mission</button><button class="tab" data-tab="fence">Geofence</button><button class="tab" data-tab="rally">Rally</button><button class="tab" data-tab="easa">Operation</button><button class="tab" data-tab="check">Pre-flight</button><button class="tab" data-tab="params">Parameters</button><button class="tab" data-tab="scene">Scene</button><button class="tab" data-tab="light">Light</button></div>
+  <div class="tabs"><button class="tab on" data-tab="mission">Mission</button><button class="tab" data-tab="fence">Geofence</button><button class="tab" data-tab="rally">Rally</button><button class="tab" data-tab="easa">Operation</button><button class="tab" data-tab="check">Pre-flight</button><button class="tab" data-tab="scene">Scene</button><button class="tab" data-tab="light">Settings</button></div>
   <div id="mapwrap"><div id="mapGrip" title="Drag to resize"></div><canvas id="mapcv" width="560" height="300"></canvas></div>
   <div class="pane" data-pane="mission">
     <div class="mrow">New waypoints: alt <input id="wpAlt" type="number" value="40" min="2" max="500" step="5"> m (above home) · speed <input id="wpSpd" type="number" value="10" min="0.5" max="17"> m/s <label><input type="checkbox" id="wpAll"> apply to all</label></div>
     <div class="mrow">At the end <select id="wpEnd"><option value="rth">RTL</option><option value="land">LAND at last waypoint</option><option value="hover">LOITER</option></select> <button data-tool="wp">Add waypoints</button><button data-tool="home">Move home</button></div>
     <div class="mrow"><button id="bStart" class="primary">Take off &amp; fly mission</button><button id="bUndo">Undo</button><button id="bClear">Clear</button><button id="bImport">Import file</button><button id="bExport">Export .waypoints</button><input type="file" id="wpFile" accept=".waypoints,.txt,.param,.parm" hidden></div>
+    <details class="paramSection"><summary>Parameters</summary><div class="scroll paramHost"></div><div class="mrow"><button class="bParamReset2">Reset to defaults</button><button class="bParamExport2">Save .param</button></div></details>
   </div>
   <div class="pane" data-pane="fence" hidden>
     <div class="mrow"><button data-tool="fence">Inclusion polygon</button><button data-tool="excl">Exclusion zone</button><button id="bExclNew">New exclusion zone</button><button id="bFenceAuto">Box around mission</button><button id="bFenceClear">Clear</button><button id="bFenceExport">Export fence</button></div>
-    <div class="mrow" style="color:#56636c">Green = stay inside, red = keep out, blue ring = FENCE_RADIUS. Dashed means FENCE_ENABLE = 0. Set FENCE_* on the Parameters tab.</div>
+    <div class="mrow" style="color:#56636c">Green = stay inside, red = keep out, blue ring = FENCE_RADIUS. Dashed means FENCE_ENABLE = 0.</div>
+    <details class="paramSection"><summary>Parameters</summary><div class="scroll paramHost"></div><div class="mrow"><button class="bParamReset2">Reset to defaults</button><button class="bParamExport2">Save .param</button></div></details>
   </div>
   <div class="pane" data-pane="rally" hidden>
     <div class="mrow"><button data-tool="rally">Add rally points</button> alt <input id="rallyAlt" type="number" value="30" min="5" max="500" step="5"> m (above home) <button id="bRallyClear">Clear</button><button id="bRallyExport">Export rally</button></div>
     <div class="mrow" style="color:#56636c">On RTL the drone goes to the closest rally point, or home if home is closer (RALLY_INCL_HOME) or every rally point is beyond RALLY_LIMIT_KM.</div>
-  </div>
-  <div class="pane" data-pane="params" hidden>
-    <div class="scroll"><table id="paramList"></table></div>
-    <div class="mrow"><button id="bParamReset">Reset to defaults</button><button id="bParamExport">Save .param</button><span style="color:#56636c">Names as in ArduPilot Copter 4.7 (Mission Planner → Config → Full Parameter List)</span></div>
+    <details class="paramSection"><summary>Parameters</summary><div class="scroll paramHost"></div><div class="mrow"><button class="bParamReset2">Reset to defaults</button><button class="bParamExport2">Save .param</button></div></details>
   </div>
   <div class="pane" data-pane="check" hidden>
     <div class="mrow"><b id="checkSum"></b><button id="bCheck">Run again</button></div>
     <div class="scroll" id="checkList"></div>
   </div>
   <div class="pane" data-pane="scene" hidden></div>
-  <div class="pane" data-pane="light" hidden></div>
+  <div class="pane" data-pane="light" hidden>
+    <div id="creditsInline" class="mrow" style="color:#56636c;font-size:11px;line-height:1.5;margin-top:12px">Elevation, roofs, trees &amp; ground: Laserdata Nedladdning, skog ©Lantmäteriet (CC BY 4.0), processed ·
+      Buildings &amp; roads © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) ·
+      <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> · trees near the camera by <a href="https://www.eztree.dev" target="_blank" rel="noopener">EZ-Tree</a> (MIT) ·
+      M300 RTK model (<a href="models/LICENSE-matrice_300_rtk.txt" target="_blank" rel="noopener">Apache 2.0</a>) ·
+      after <a href="https://github.com/mrdoob/slop-newyork" target="_blank" rel="noopener">Slop New York</a></div>
+  </div>
   <div class="pane" data-pane="easa" hidden>
     <div class="mrow">Aircraft class <select id="easaClass"></select></div>
     <div class="mrow">Subcategory <select id="easaSub"></select> · VLOS guide <input id="vlos" type="number" value="500" min="50" max="2000" step="50"> m</div>
@@ -186,11 +186,6 @@
   </div>
 </div>
 <div id="pano" hidden><div class="bar"><span id="panoTitle"></span><a id="panoLink" target="_blank" rel="noopener" hidden>Open full tour ↗</a><button id="panoClose">Close ✕</button></div></div>
-<div id="credits"><span>Elevation, roofs, trees &amp; ground: Laserdata Nedladdning, skog ©Lantmäteriet (CC BY 4.0), processed ·
-  Buildings &amp; roads © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) ·
-  <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> · trees near the camera by <a href="https://www.eztree.dev" target="_blank" rel="noopener">EZ-Tree</a> (MIT) ·
-  M300 RTK model (<a href="models/LICENSE-matrice_300_rtk.txt" target="_blank" rel="noopener">Apache 2.0</a>) ·
-  after <a href="https://github.com/mrdoob/slop-newyork" target="_blank" rel="noopener">Slop New York</a></span></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -729,9 +724,7 @@ function build(L, osm) {
   const tgt = new THREE.Vector3(vcen[0] - 450, 0, vcen[1] - 250); tgt.y = gy(tgt.x, tgt.z);
   controls.target.copy(tgt); camera.position.copy(tgt).add(new THREE.Vector3(-650, 520, 900)); controls.update();
   const nB = osmB.length + lidarB.length;
-  $('#stats').textContent = `${nB.toLocaleString()} buildings (${osmB.length} OSM + ${lidarB.length} LiDAR-only) · ${measured.toLocaleString()} measured roofs · ${(con.length + bro.length).toLocaleString()} trees from crowns` + (rw ? ` · runway ${rwyRef} ${Math.round(rwyL)} m` : '');
   if (!osm) { const n = $('#note'); n.hidden = false; n.textContent = 'OpenStreetMap was unreachable: buildings come from the laser scan only, and there are no cars.'; }
-  if (!plane) $('[data-mode=plane]').disabled = true;
   const setNight = f => {
     for (const p of nightLights) p.material.opacity = f;
     winLit.material.color.set('#2a3238').lerp(C('#ffcf7a'), f); winDark.material.color.set('#262c31').multiplyScalar(1 - 0.6 * f);

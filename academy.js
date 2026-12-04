@@ -145,7 +145,7 @@ export function initAcademy({ sim, enterSim, exitSim, instructor: ins = null }) 
     ] },
 
     { id: 'fence', title: 'Geofence', sub: 'FENCE_* parameters, polygons and breaches', steps: [
-      { enter() { enterSim(); resetDrone(); sim.toggleMap(true); sim.setTab('params'); },
+      { enter() { enterSim(); resetDrone(); sim.toggleMap(true); sim.setTab('fence'); document.querySelector('[data-pane="fence"] .paramSection')?.setAttribute('open',''); },
         html: `<h3>What a geofence does</h3>
         <p>A geofence is a virtual boundary the autopilot enforces. If the drone crosses it, the autopilot takes over with a <b>fence action</b>. It protects against mistakes: a wrong waypoint, a gust, a pilot who loses orientation.</p>
         <table><tr><td><code>FENCE_ENABLE</code></td><td>0 off, 1 on.</td></tr>
@@ -153,7 +153,7 @@ export function initAcademy({ sim, enterSim, exitSim, instructor: ins = null }) 
         <tr><td><code>FENCE_ALT_MAX</code></td><td>Ceiling above home (default 100 m).</td></tr><tr><td><code>FENCE_RADIUS</code></td><td>Circle radius (default 300 m).</td></tr>
         <tr><td><code>FENCE_MARGIN</code></td><td>Distance to keep from the fence (default 2 m).</td></tr>
         <tr><td><code>FENCE_ACTION</code></td><td>0 report only, 1 RTL or land (default), 2 always land, 3 SmartRTL/RTL/land, 4 brake or land, 5 SmartRTL or land.</td></tr></table>`,
-        task: 'On the Parameters tab set <b>FENCE_ENABLE = 1</b>.', check: () => P.FENCE_ENABLE === 1 },
+        task: 'In the Parameters section set <b>FENCE_ENABLE = 1</b>.', check: () => P.FENCE_ENABLE === 1 },
       { html: `<h3>A ceiling below 120 m</h3><p>In the open category a fence ceiling is a good safety net for the 120 m rule. Remember that FENCE_ALT_MAX is measured from home, so leave room for rising ground.</p>`,
         task: 'Set <b>FENCE_ALT_MAX</b> to <b>80</b> m.', check: () => P.FENCE_ALT_MAX === 80 },
       { enter() { sim.setTab('fence'); },
@@ -171,12 +171,12 @@ export function initAcademy({ sim, enterSim, exitSim, instructor: ins = null }) 
     ] },
 
     { id: 'rally', title: 'Rally points and RTL', sub: 'Where the drone goes when it returns', steps: [
-      { enter() { enterSim(); resetDrone(); sim.toggleMap(true); sim.setTab('params'); },
+      { enter() { enterSim(); resetDrone(); sim.toggleMap(true); sim.setTab('rally'); document.querySelector('[data-pane="rally"] .paramSection')?.setAttribute('open',''); },
         html: `<h3>Return to launch (RTL)</h3>
         <p>RTL brings the drone back on its own: after a command, a fence breach, a lost link or low battery. It has four phases:</p>
         <ol><li><b>Climb</b> to <code>RTL_ALT_M</code> (default 15 m above home), and at least <code>RTL_CLIMB_MIN_M</code>. The fence ceiling caps the climb.</li><li><b>Return</b> at <code>RTL_SPEED_MS</code> (0 = WP_SPD).</li>
         <li><b>Loiter</b> for <code>RTL_LOIT_TIME</code> (5000 ms).</li><li><b>Land</b>, or stop at <code>RTL_ALT_FINAL_M</code> if it is above 0.</li></ol>
-        <div class="tip">In ArduPilot 4.6 and older these were RTL_ALT, RTL_CLIMB_MIN, RTL_SPEED and RTL_ALT_FINAL, in centimetres. The Parameters tab shows both.</div>
+        <div class="tip">In ArduPilot 4.6 and older these were RTL_ALT, RTL_CLIMB_MIN, RTL_SPEED and RTL_ALT_FINAL, in centimetres. The Parameters section shows both.</div>
         <p>15 m is lower than many trees and roofs here. Raise it so the return path clears every obstacle.</p>`,
         task: 'Set <b>RTL_ALT_M</b> to at least <b>40</b> m.', check: () => P.RTL_ALT_M >= 40 },
       { enter() { sim.setTab('rally'); },

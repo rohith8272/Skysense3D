@@ -668,15 +668,15 @@ export function initSim(ctx) {
   applyLayout();
 
   // ---- toolbars
-  const TABS = { mission: ['wp'], fence: ['fence', 'excl'], rally: ['rally'], params: [], check: [], easa: [], scene: [], light: [] };
+  const TABS = { mission: ['wp'], fence: ['fence', 'excl'], rally: ['rally'], check: [], easa: [], scene: [], light: [] };
   let tab = 'mission';
   function setTab(t) {
     if (map.hidden) toggleMap(true); // auto-show the planner when switching tabs
     tab = t; document.querySelectorAll('#simmap .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     document.querySelectorAll('#simmap .pane').forEach(p => p.hidden = p.dataset.pane !== t);
-    $('#mapcv').hidden = ['params', 'check', 'scene', 'light'].includes(t); $('#mapwrap').style.display = $('#mapcv').hidden ? 'none' : '';
+    $('#mapcv').hidden = ['check', 'scene', 'light'].includes(t); $('#mapwrap').style.display = $('#mapcv').hidden ? 'none' : '';
     S.tool = TABS[t].length ? (TABS[t].includes(S.tool) ? S.tool : TABS[t][0]) : (S.tool === 'home' ? 'home' : 'none');
-    if (t === 'params') renderParams(); if (t === 'check') renderCheck();
+    if (t === 'check') renderCheck();
     syncTools(); drawMap();
   }
   function syncTools() { document.querySelectorAll('#simmap [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === S.tool)); drawMap(); }
@@ -716,9 +716,10 @@ export function initSim(ctx) {
   }
   { const cs = $('#easaClass'); cs.innerHTML = Object.entries(CLASSES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join(''); syncEasa(); }
 
-  // ---- parameter table
+  // ---- parameter table (shared across Mission/Geofence/Rally panes)
+  const paramTbl = document.createElement('table'); paramTbl.id = 'paramList';
   function renderParams() {
-    const box = $('#paramList'); let html = '', grp = '';
+    let html = '', grp = '';
     for (const p of PARAMS) {
       if (p.g !== grp) { grp = p.g; html += `<tr class="grp"><td colspan="3">${grp}</td></tr>`; }
       let input;
@@ -727,16 +728,21 @@ export function initSim(ctx) {
       else input = `<input data-p="${p.n}" type="number" value="${P[p.n]}" step="any" min="${p.min}" max="${p.max}"> ${p.unit || ''}`;
       html += `<tr${P[p.n] !== p.def ? ' class="chg"' : ''}><td><code>${p.n}</code>${p.old ? `<div class="old">4.6: ${p.old}</div>` : ''}</td><td>${input}</td><td class="pd">${p.d}${p.def !== undefined ? ` <i>Default ${p.def}</i>` : ''}</td></tr>`;
     }
-    box.innerHTML = html;
-    box.querySelectorAll('[data-p]').forEach(el => el.onchange = () => setParam(el.dataset.p, +el.value));
-    box.querySelectorAll('[data-bit]').forEach(el => el.onchange = () => { const n = el.dataset.of, b = +el.dataset.bit; setParam(n, el.checked ? (P[n] | b) : (P[n] & ~b)); });
+    paramTbl.innerHTML = html;
+    paramTbl.querySelectorAll('[data-p]').forEach(el => el.onchange = () => setParam(el.dataset.p, +el.value));
+    paramTbl.querySelectorAll('[data-bit]').forEach(el => el.onchange = () => { const n = el.dataset.of, b = +el.dataset.bit; setParam(n, el.checked ? (P[n] | b) : (P[n] & ~b)); });
   }
+  // Move the shared param table into whichever paramSection the user opens
+  document.querySelectorAll('.paramSection').forEach(d => d.addEventListener('toggle', () => {
+    if (d.open) { const host = d.querySelector('.paramHost'); if (host && paramTbl.parentNode !== host) { host.appendChild(paramTbl); } renderParams(); }
+  }));
+  document.querySelectorAll('.bParamReset2').forEach(b => b.onclick = () => { for (const p of PARAMS) P[p.n] = p.def; changed(); renderParams(); say('Parameters reset to ArduPilot defaults'); emit('param', {}); });
+  document.querySelectorAll('.bParamExport2').forEach(b => b.onclick = () => download('ljungbyhed-fence-rally.param', PARAMS.map(p => `${p.n},${P[p.n]}`).join('\n') + '\n'));
   function setParam(n, v) {
     const d = PDEF[n]; if (!d || !isFinite(v)) return;
     if (d.min !== undefined) v = Math.min(d.max, Math.max(d.min, v)); if (d.values && !(v in d.values)) return; if (d.bits) v = Math.max(0, Math.min(15, Math.round(v)));
-    P[n] = v; say(`${n} = ${v}`, 2); emit('param', { n, v }); changed(); if (tab === 'params') renderParams();
+    P[n] = v; say(`${n} = ${v}`, 2); emit('param', { n, v }); changed(); renderParams();
   }
-  $('#bParamReset').onclick = () => { for (const p of PARAMS) P[p.n] = p.def; changed(); renderParams(); say('Parameters reset to ArduPilot defaults'); emit('param', {}); };
 
   // ---- pre-flight check (mission validator)
   function preflight() {
@@ -815,7 +821,6 @@ export function initSim(ctx) {
     const L = ['QGC WPL 110']; S.rally.forEach((r, i) => { const [la, lo] = fromLocal(r.x, r.z); L.push(fmt(i, 0, 3, 5100, 0, 0, 0, 0, la.toFixed(8), lo.toFixed(8), r.alt, 1)); });
     download('ljungbyhed-rally.waypoints', L.join('\n') + '\n');
   };
-  $('#bParamExport').onclick = () => download('ljungbyhed-fence-rally.param', PARAMS.map(p => `${p.n},${P[p.n]}`).join('\n') + '\n');
   $('#bImport').onclick = () => $('#wpFile').click();
   $('#wpFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return; const txt = await f.text(); e.target.value = '';
