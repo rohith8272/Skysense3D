@@ -82,7 +82,7 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
     <div id="planemsg" style="color:#ffcf6b;min-height:1.2em"></div>
     <details style="color:#a9b6bf;margin-top:4px"><summary style="cursor:pointer">Controls</summary>
     W/S throttle &nbsp; ↑/↓ pitch &nbsp; ←/→ or A/D roll &nbsp; Q/E rudder<br>
-    C cycle camera (side / chase / pilot) &nbsp; F or Esc exit</details>`;
+    C cycle camera (pilot / chase / cockpit) &nbsp; F or Esc exit</details>`;
   document.body.appendChild(hud);
 
   function say(msg, dur = 4) { S.msg = msg; S.msgT = dur; }
@@ -116,16 +116,18 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
     plane.position.copy(S.pos);
     applyOrientation();
 
-    // initial camera: side of runway looking at the plane
-    const perp = [-u[1], u[0]]; // perpendicular to runway
-    camera.position.set(sx + perp[0] * 45, sy + 6, sz + perp[1] * 45);
+    // set up the fixed pilot station (RC pilot standing beside the runway)
+    initPilotStation();
+
+    // start in pilot view — camera at the pilot station looking at the aircraft
+    camera.position.copy(pilotPos);
     camera.up.set(0, 1, 0);
     camera.lookAt(S.pos);
     controls.enabled = false;
     camera.fov = 55;
     camera.updateProjectionMatrix();
 
-    camMode = 'side';
+    camMode = 'pilot';
     camTarget.copy(S.pos);
 
     // clear key state
@@ -262,7 +264,7 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
       if (S.speed > ROT_SPEED && S.pitch > 4 * DEG) {
         S.airborne = true;
         S.vel.y = S.speed * Math.sin(S.pitch) * 0.5; // initial climb rate
-        say('Airborne! ↑/↓ pitch · ←/→ bank · C for pilot view', 5);
+        say('Airborne! ↑/↓ pitch · ←/→ bank · C to change camera', 5);
       }
     } else if (S.pos.y <= groundY) {
       // landing / crash detection
@@ -333,22 +335,33 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
   }
 
   /* ---------------------------------------------------------------- camera */
-  let camMode = 'side'; // 'side' | 'chase' | 'pilot'
+  let camMode = 'pilot'; // 'pilot' | 'chase' | 'cockpit'
   const camTarget = new V3();
+  const pilotPos = new V3(); // fixed ground position — set once at start()
+
+  function initPilotStation() {
+    // The pilot stands beside the runway near the start position,
+    // like an RC model flying club — fixed on the ground, eye height ~1.7 m.
+    // Perpendicular to the runway, offset to the side.
+    const { A, u, L } = rw;
+    const along = 0.06 * L; // slightly behind the aircraft start position
+    const perp = [-u[1], u[0]]; // perpendicular to runway
+    const px = A[0] + u[0] * along + perp[0] * 25; // 25 m off the runway edge
+    const pz = A[1] + u[1] * along + perp[1] * 25;
+    const py = gy(px, pz) + 1.7; // standing eye height
+    pilotPos.set(px, py, pz);
+  }
 
   function updateCamera(dt) {
-    // smooth tracking target
-    camTarget.lerp(S.pos, Math.min(1, 6 * dt));
+    // smooth tracking target (the aircraft)
+    camTarget.lerp(S.pos, Math.min(1, 8 * dt));
 
-    if (camMode === 'side') {
-      // Static side view — perpendicular to runway, tracking the plane
-      const perp = [-rw.u[1], rw.u[0]];
-      const sidePos = new V3(
-        S.pos.x + perp[0] * 45,
-        Math.max(S.pos.y + 4, gy(S.pos.x, S.pos.z) + 7),
-        S.pos.z + perp[1] * 45
-      );
-      camera.position.lerp(sidePos, Math.min(1, 2.5 * dt));
+    if (camMode === 'pilot') {
+      // ---- MODEL FLYING CLUB PILOT VIEW ----
+      // The pilot stands at a FIXED spot on the ground beside the runway.
+      // Camera never moves — only rotates to track the aircraft, exactly
+      // like an RC pilot at a flying club watching their model.
+      camera.position.copy(pilotPos); // locked in place
       camera.up.set(0, 1, 0);
       camera.lookAt(camTarget);
 
@@ -361,29 +374,20 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
       camera.up.set(0, 1, 0);
       camera.lookAt(camTarget);
 
-    } else if (camMode === 'pilot') {
-      // ---- FLIGHT-SIMULATOR PILOT VIEW ----
-      // Camera locked inside the cockpit looking through the windscreen.
-      // Rolls, pitches and yaws with the aircraft — horizon tilts when banking,
-      // just like a real flight simulator.
-
-      // Eye position in aircraft-local space: seated behind the windscreen
-      const eyeLocal = new V3(0, 1.5, 2.0); // 1.5m up, 2m forward of CG
+    } else if (camMode === 'cockpit') {
+      // First-person cockpit view — locked inside the aircraft
+      const eyeLocal = new V3(0, 1.5, 2.0);
       eyeLocal.applyQuaternion(plane.quaternion);
       camera.position.copy(S.pos).add(eyeLocal);
 
-      // Look target: far ahead along the aircraft's nose axis
-      const lookLocal = new V3(0, 0, 100); // straight ahead
+      const lookLocal = new V3(0, 0, 100);
       lookLocal.applyQuaternion(plane.quaternion);
       const lookPos = camera.position.clone().add(lookLocal);
 
-      // Up vector follows the aircraft's local Y (top of the cabin)
-      // This is what makes the horizon bank — essential for flight-sim feel
       const upDir = new V3(0, 1, 0).applyQuaternion(plane.quaternion);
       camera.up.copy(upDir);
       camera.lookAt(lookPos);
 
-      // wider FOV for cockpit immersion
       if (Math.abs(camera.fov - 72) > 0.5) {
         camera.fov = 72;
         camera.updateProjectionMatrix();
@@ -431,16 +435,16 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
     update,
     state: S,
     cycleCam() {
-      const modes = ['side', 'chase', 'pilot'];
+      const modes = ['pilot', 'chase', 'cockpit'];
       const prev = camMode;
       camMode = modes[(modes.indexOf(camMode) + 1) % modes.length];
-      // restore FOV when leaving pilot view
-      if (prev === 'pilot' && camMode !== 'pilot') {
+      // restore FOV when leaving cockpit view
+      if (prev === 'cockpit' && camMode !== 'cockpit') {
         camera.fov = 55;
         camera.updateProjectionMatrix();
         camera.up.set(0, 1, 0);
       }
-      const labels = { side: 'Side view', chase: 'Chase cam', pilot: 'Pilot view (flight sim)' };
+      const labels = { pilot: 'Pilot view (ground)', chase: 'Chase cam', cockpit: 'Cockpit' };
       say(labels[camMode], 2);
     },
   };
