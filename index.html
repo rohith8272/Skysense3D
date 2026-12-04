@@ -960,7 +960,7 @@ function markerTex() { const c = document.createElement('canvas'); c.width = 128
   g.fillStyle = 'rgba(20,28,34,.85)'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 6; g.stroke();
   g.fillStyle = '#fff'; g.font = 'bold 40px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('360°', 64, 66); return new THREE.CanvasTexture(c); }
 async function loadPanos() {
-  let list = [{ name: 'ESTL virtual tour (360photography.se)', x: -1500, z: -560, alt: 45, link: 'https://virtualtour.360photography.se/estl/' }];
+  let list = [];
   try { const r = await fetch('./panos/panos.json'); if (r.ok) list = await r.json(); } catch {}
   const tex = markerTex();
   for (const p of list) {
