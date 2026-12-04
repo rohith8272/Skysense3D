@@ -546,13 +546,70 @@ function build(L, osm) {
   treeGroups[0].im = place(conG, con, ['#2c4a2c', '#33543a', '#2a4532', '#3a5a36']);
   treeGroups[1].im = place(broG, bro, ['#4b7233', '#58823a', '#62873c', '#456b37', '#6f8a3c', '#7d8b3e']);
 
-  // --- cars on OSM roads (the roads themselves are in the ground image)
+  // --- cars on OSM roads
   const DRIVE = new Set(['primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'trunk']);
   const nodes = new Map(), key = p => Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2), roads = [];
   for (const r of F.roads) if (DRIVE.has(r.t.highway)) for (const seg of clipPolyline(r.pts, 6)) {
     const d = densify(seg, 6), cum = [0]; for (let i = 1; i < d.length; i++) cum.push(cum[i - 1] + Math.hypot(d[i][0] - d[i - 1][0], d[i][1] - d[i - 1][1]));
-    const o = { d, cum, len: cum[cum.length - 1], k0: key(seg[0]), k1: key(seg[seg.length - 1]) }; if (o.len < 10) continue;
+    const o = { d, cum, len: cum[cum.length - 1], k0: key(seg[0]), k1: key(seg[seg.length - 1]), hw: r.t.highway }; if (o.len < 10) continue;
     for (const k of [o.k0, o.k1]) (nodes.get(k) || nodes.set(k, []).get(k)).push(o); roads.push(o);
+  }
+  { // --- road surface strips draped over the terrain
+    const roadWidth = { trunk: 7, primary: 6.5, secondary: 6, tertiary: 5.5, unclassified: 4.5, residential: 4, living_street: 3.5 };
+    // shared asphalt texture painted on canvas
+    const TW = 128, TH = 512, tc = document.createElement('canvas'); tc.width = TW; tc.height = TH;
+    const tg = tc.getContext('2d'); tg.fillStyle = '#4e5054'; tg.fillRect(0, 0, TW, TH);
+    for (let i = 0; i < 3000; i++) { const v = 55 + Math.random() * 45 | 0; tg.fillStyle = `rgba(${v},${v},${v + 1},${0.15 + Math.random() * 0.2})`; tg.fillRect(Math.random() * TW, Math.random() * TH, 1 + Math.random() * 3, 2 + Math.random() * 12); }
+    for (let i = 0; i < 20; i++) { const y = Math.random() * TH; tg.fillStyle = `rgba(${Math.random() < 0.5 ? '65,67,70' : '55,57,60'},0.4)`; tg.fillRect(0, y, TW, 1 + Math.random() * 4); }
+    // centre line
+    tg.fillStyle = 'rgba(220,220,210,0.45)'; tg.fillRect(TW / 2 - 1, 0, 2, TH);
+    // edge lines (subtle)
+    tg.fillStyle = 'rgba(200,200,190,0.2)'; tg.fillRect(2, 0, 1, TH); tg.fillRect(TW - 3, 0, 1, TH);
+    const roadTex = new THREE.CanvasTexture(tc); roadTex.colorSpace = THREE.SRGBColorSpace; roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
+    roadTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    roadMat.receiveShadow = true;
+    // narrow-road texture (no centre line)
+    const tc2 = document.createElement('canvas'); tc2.width = TW; tc2.height = TH;
+    const tg2 = tc2.getContext('2d'); tg2.drawImage(tc, 0, 0); tg2.fillStyle = '#4e5054'; tg2.fillRect(TW / 2 - 2, 0, 4, TH); // cover centre line
+    for (let i = 0; i < 400; i++) { const v = 55 + Math.random() * 45 | 0; tg2.fillStyle = `rgba(${v},${v},${v + 1},0.2)`; tg2.fillRect(TW / 2 - 3 + Math.random() * 6, Math.random() * TH, 1 + Math.random() * 2, 2 + Math.random() * 8); }
+    const roadTex2 = new THREE.CanvasTexture(tc2); roadTex2.colorSpace = THREE.SRGBColorSpace; roadTex2.wrapS = roadTex2.wrapT = THREE.RepeatWrapping;
+    roadTex2.anisotropy = roadTex.anisotropy;
+    const roadMat2 = roadMat.clone(); roadMat2.map = roadTex2; roadMat2.needsUpdate = true;
+    for (const r of roads) {
+      const hw = (roadWidth[r.hw] || 4) / 2;
+      const useCentre = r.hw === 'primary' || r.hw === 'secondary' || r.hw === 'trunk';
+      const pts = r.d, NS = 2; // 2 lateral subdivisions
+      const pos = [], uv = [], idx = [];
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        // direction at this point
+        let dx, dz;
+        if (i < pts.length - 1) { dx = pts[i + 1][0] - a[0]; dz = pts[i + 1][1] - a[1]; }
+        else { dx = a[0] - pts[i - 1][0]; dz = a[1] - pts[i - 1][1]; }
+        const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+        // perpendicular (left normal)
+        const nx = -dz, nz = dx;
+        const v = r.cum[i] / r.len; // UV along road
+        for (let j = 0; j <= NS; j++) {
+          const t = -hw + (2 * hw) * j / NS;
+          const x = a[0] + nx * t, z = a[1] + nz * t;
+          pos.push(x, gy(x, z) + 0.08, z);
+          uv.push(j / NS, v * (r.len / (hw * 2))); // tile UV along length
+        }
+        if (i < pts.length - 1) {
+          const k = i * (NS + 1);
+          for (let j = 0; j < NS; j++) idx.push(k + j, k + j + NS + 1, k + j + 1, k + j + 1, k + j + NS + 1, k + j + NS + 2);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      if (geo.attributes.normal.getY(0) < 0) { geo.index.array.reverse(); geo.computeVertexNormals(); }
+      const mesh = new THREE.Mesh(geo, useCentre ? roadMat : roadMat2);
+      mesh.receiveShadow = true; scene.add(mesh);
+    }
   }
   { // street lights every ~40 m along drivable roads
     const pos = [], col = [];
@@ -732,7 +789,7 @@ function build(L, osm) {
   };
   const ru = [(rw.B[0] - rw.A[0]) / rw.L, (rw.B[1] - rw.A[1]) / rw.L];
   const surface = (x, z) => { const c = Math.min(NX - 1, Math.max(0, Math.floor(x + W / 2))), r = Math.min(NZ - 1, Math.max(0, Math.floor(z + H / 2))); return gy(x, z) + nd(c, r); };
-  world = { update(dt, t, simOn) { updateCars(dt); updatePlane(dt, t); if (!simOn) updateDrone(dt, t); }, gy, nd, NX, NZ, surface, rotors, setNight, resyncPlane, base0: L.base0, rw: { A: rw.A, u: ru, L: rw.L }, plane, drone, treeGroups, buildings: [...osmB, ...lidarB].map(b => b.pts), skipPlane(u) { pu = u; }, stats: { kinds: world_kinds, osm: osmB.length, lidar: lidarB.length, measured, guessed, trees: con.length + bro.length, cars: NCAR } };
+  world = { update(dt, t, simOn) { updateCars(dt); updatePlane(dt, t); if (!simOn) updateDrone(dt, t); }, gy, nd, NX, NZ, surface, rotors, setNight, resyncPlane, base0: L.base0, rw: { A: rw.A, u: ru, L: rw.L }, plane, drone, treeGroups, buildings: [...osmB, ...lidarB].map(b => b.pts), roads, skipPlane(u) { pu = u; }, stats: { kinds: world_kinds, osm: osmB.length, lidar: lidarB.length, measured, guessed, trees: con.length + bro.length, cars: NCAR } };
   window.__world = world;
 }
 
@@ -980,7 +1037,7 @@ async function start() {
     academy = initAcademy({ sim, instructor, enterSim: () => setMode('sim'), exitSim: () => setMode('orbit') });
     if (new URLSearchParams(location.search).has('academy')) setMode('academy');
     try { log('Growing detailed trees (EZ-Tree)…', 85); ezTrees = initEzTrees({ THREE, scene, groups: world.treeGroups, gy: world.gy }); } catch (e) { console.warn('EZ-Tree failed, keeping simple trees', e); }
-    try { log('Planting grass…', 90); grass = initGrass({ THREE, scene, gy: world.gy, nd: world.nd, NX: world.NX, NZ: world.NZ, W, H, rw: world.rw, buildings: world.buildings }); } catch (e) { console.warn('Grass unavailable', e); }
+    try { log('Planting grass…', 90); grass = initGrass({ THREE, scene, gy: world.gy, nd: world.nd, NX: world.NX, NZ: world.NZ, W, H, rw: world.rw, buildings: world.buildings, roads: world.roads }); } catch (e) { console.warn('Grass unavailable', e); }
     try { vr = initVR({ THREE, renderer, camera, scene, sim, enterSim: () => { if (!sim.active) setMode('sim'); }, quality: vrQuality }); } catch (e) { console.warn('VR unavailable', e); }
     log('Ready', 100);
     $('#loading').style.display = 'none';
