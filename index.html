@@ -38,7 +38,7 @@
   #modeBtns{display:flex;gap:4px;margin-top:6px} #modeBtns button{flex:1;font:600 11px ui-monospace,Menlo,Consolas,monospace;border:1px solid #4a5963;background:#222c33;color:#cfd9df;border-radius:6px;padding:5px 4px;cursor:pointer}
   #modeBtns button:hover:not(:disabled){background:#2e3b44} #modeBtns button:disabled{opacity:.4;cursor:default}
   #modeBtns button.pre{border-style:dashed;border-color:#7cf29a} #modeBtns button.on{background:#2f8f4e;border-color:#2f8f4e;color:#fff}
-  #modeBtns button[data-fm=RTL].on{background:#b8860b;border-color:#b8860b} #modeBtns button[data-fm=AUTO].on{background:#0b6e8a;border-color:#0b6e8a}
+  #modeBtns button[data-fm=RTL].on{background:#b8860b;border-color:#b8860b} #modeBtns button[data-fm=AUTO].on,#modeBtns button[data-fm=TAKEOFF].on{background:#0b6e8a;border-color:#0b6e8a}
   #simhud .row{display:flex;gap:10px;align-items:flex-start} #adi{flex:none;width:110px;height:110px}
   #simmap canvas[hidden]{display:none} #simmap{max-height:calc(100vh - 60px);overflow:auto}
   #simmap .tabs{display:flex;gap:2px;margin-bottom:6px;border-bottom:1px solid #d5dce1;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none} #simmap .tabs::-webkit-scrollbar{display:none} #simmap .tab{border:none!important;border-radius:6px 6px 0 0!important;background:none!important;color:#56636c;padding:4px 8px!important;white-space:nowrap;flex-shrink:0;font-size:11.5px}
@@ -139,7 +139,7 @@
 </div>
 <div id="simhud" hidden>
   <div class="row"><canvas id="adi" width="110" height="110" title="Attitude indicator: roll and pitch, heading below"></canvas><div><div id="simdata"></div><div id="simmsg"></div></div></div>
-  <div id="modeBtns" title="Flight modes"><button data-fm="ALT_HOLD" title="Holds height only; the drone drifts">ALT HOLD</button><button data-fm="LOITER" title="Holds position and height">LOITER</button><button data-fm="RTL" title="Return to launch (H)">RTL</button><button data-fm="AUTO" title="Fly the planned mission (G)">AUTO</button></div>
+  <div id="modeBtns" title="Flight modes"><button data-fm="TAKEOFF" title="Arm and take off (T)">TAKEOFF</button><button data-fm="ALT_HOLD" title="Holds height only; the drone drifts">ALT HOLD</button><button data-fm="LOITER" title="Holds position and height">LOITER</button><button data-fm="RTL" title="Return to launch (H)">RTL</button><button data-fm="AUTO" title="Fly the planned mission (G)">AUTO</button></div>
   <details><summary>Keys</summary>W/S forward/back · A/D left/right · ↑/↓ climb/descend · ←/→ or Q/E yaw · hold Shift for fast<br>
   T arm &amp; take off · L LAND · H RTL · G AUTO mission · Space hold/pause<br>M map &amp; planner · C camera (chase, pilot, gimbal, top, orbit) · B marker in pilot view · Z/X gimbal tilt · P or Esc exit</details>
 </div>
@@ -196,6 +196,7 @@ import { initSim } from './drone-sim.js';
 import { initAcademy } from './academy.js';
 import { initEzTrees } from './ez-trees.js';
 import { initInstructor } from './instructor.js';
+import { initGrass } from './grass.js';
 
 // ---------------------------------------------------------------- frame
 // Local frame is SWEREF 99 TM: x = E - 390000, z = 6216250 - N (metres). The LiDAR grids cover
@@ -731,7 +732,7 @@ function build(L, osm) {
   };
   const ru = [(rw.B[0] - rw.A[0]) / rw.L, (rw.B[1] - rw.A[1]) / rw.L];
   const surface = (x, z) => { const c = Math.min(NX - 1, Math.max(0, Math.floor(x + W / 2))), r = Math.min(NZ - 1, Math.max(0, Math.floor(z + H / 2))); return gy(x, z) + nd(c, r); };
-  world = { update(dt, t, simOn) { updateCars(dt); updatePlane(dt, t); if (!simOn) updateDrone(dt, t); }, gy, surface, rotors, setNight, resyncPlane, base0: L.base0, rw: { A: rw.A, u: ru, L: rw.L }, plane, drone, treeGroups, buildings: [...osmB, ...lidarB].map(b => b.pts), skipPlane(u) { pu = u; }, stats: { kinds: world_kinds, osm: osmB.length, lidar: lidarB.length, measured, guessed, trees: con.length + bro.length, cars: NCAR } };
+  world = { update(dt, t, simOn) { updateCars(dt); updatePlane(dt, t); if (!simOn) updateDrone(dt, t); }, gy, nd, NX, NZ, surface, rotors, setNight, resyncPlane, base0: L.base0, rw: { A: rw.A, u: ru, L: rw.L }, plane, drone, treeGroups, buildings: [...osmB, ...lidarB].map(b => b.pts), skipPlane(u) { pu = u; }, stats: { kinds: world_kinds, osm: osmB.length, lidar: lidarB.length, measured, guessed, trees: con.length + bro.length, cars: NCAR } };
   window.__world = world;
 }
 
@@ -784,7 +785,7 @@ function droneFx(drone, rotors, dt, t, spin, armed) {
     l.s.visible = on; l.s.scale.setScalar(l.size * boost * (l.kind === 'beacon' ? 1.6 : 1));
   }
 }
-let sim = null, academy = null, ezTrees = null;
+let sim = null, academy = null, ezTrees = null, grass = null;
 addEventListener('keydown', e => {
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !world) return;
   const k = e.key.toLowerCase();
@@ -946,8 +947,8 @@ function frame() {
   const focus = sim?.active ? world.drone.position : controls.target;
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 1500);
   moon.target.position.copy(focus); moon.position.copy(focus).add(_b.set(-600, 1500, 500));
-  if (vr?.active) { vr.update(dt); _vrCam.position.copy(vr.viewerPosition(_c3)); ezTrees?.update(_vrCam, dt); }
-  else { keepAboveGround(); ezTrees?.update(camera, dt); }
+  if (vr?.active) { vr.update(dt); _vrCam.position.copy(vr.viewerPosition(_c3)); ezTrees?.update(_vrCam, dt); grass?.update(_vrCam, dt); }
+  else { keepAboveGround(); ezTrees?.update(camera, dt); grass?.update(camera, dt); }
   renderer.render(scene, camera);
 }
 // keep the camera above the ground, roofs and tree tops, and the orbit centre inside the scanned area
@@ -979,6 +980,7 @@ async function start() {
     academy = initAcademy({ sim, instructor, enterSim: () => setMode('sim'), exitSim: () => setMode('orbit') });
     if (new URLSearchParams(location.search).has('academy')) setMode('academy');
     try { log('Growing detailed trees (EZ-Tree)…', 85); ezTrees = initEzTrees({ THREE, scene, groups: world.treeGroups, gy: world.gy }); } catch (e) { console.warn('EZ-Tree failed, keeping simple trees', e); }
+    try { log('Planting grass…', 90); grass = initGrass({ THREE, scene, gy: world.gy, nd: world.nd, NX: world.NX, NZ: world.NZ, W, H, rw: world.rw, buildings: world.buildings }); } catch (e) { console.warn('Grass unavailable', e); }
     try { vr = initVR({ THREE, renderer, camera, scene, sim, enterSim: () => { if (!sim.active) setMode('sim'); }, quality: vrQuality }); } catch (e) { console.warn('VR unavailable', e); }
     log('Ready', 100);
     $('#loading').style.display = 'none';
@@ -989,7 +991,7 @@ async function start() {
   } catch (e) { console.error(e); const el = $('#err'); el.style.display = 'block'; el.textContent = e.message + (location.protocol === 'file:' ? ' — open this page through a web server (see README), not as a file.' : ''); }
 }
 window.__view = (x, z, dx, dy, dz) => { const y = world ? 0 : 0; controls.target.set(x, y, z); camera.position.set(x + dx, y + dy, z + dz); controls.update(); };
-window.__vr = () => vr; window.__sim = () => sim; window.__ez = () => ezTrees; window.__academy = () => academy; window.__light = l => { Object.assign(light, l); applyLight(); };
+window.__vr = () => vr; window.__sim = () => sim; window.__ez = () => ezTrees; window.__grass = () => grass; window.__academy = () => academy; window.__light = l => { Object.assign(light, l); applyLight(); };
 renderer.setAnimationLoop(frame); start(); // setAnimationLoop also drives the headset in VR
 </script>
 </body>

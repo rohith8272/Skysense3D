@@ -293,8 +293,9 @@ export function initSim(ctx) {
     S.mode = 'TAKEOFF'; S.takeoffTarget = feetY() + 5; say(`Arming. Takeoff to 5 m, then ${S.manual === 'ALT_HOLD' ? 'ALT HOLD' : 'LOITER'}`); emit('takeoff');
   }
   const MODE_NAME = { ALT_HOLD: 'ALT HOLD', LOITER: 'LOITER' };
-  function pickMode(m) { // the four flight-mode buttons next to the HUD
+  function pickMode(m) { // the five flight-mode buttons next to the HUD
     if (S.mode === 'CRASHED') return;
+    if (m === 'TAKEOFF') { takeoff(); return; }
     if (m === 'ALT_HOLD' || m === 'LOITER') {
       S.manual = m;
       if (!S.armed) say(`${MODE_NAME[m]} selected. It is used after take-off (T)`);
@@ -308,8 +309,9 @@ export function initSim(ctx) {
     modeBtns();
   }
   function modeBtns() {
-    const cur = S.armed ? S.mode : S.manual, on = cur === 'TAKEOFF' ? (S.mission ? 'AUTO' : S.manual) : cur;
-    document.querySelectorAll('#modeBtns [data-fm]').forEach(b => { b.classList.toggle('on', b.dataset.fm === on); b.classList.toggle('pre', !S.armed && b.dataset.fm === S.manual); b.disabled = b.dataset.fm === 'RTL' && !S.armed; });
+    const cur = S.armed ? S.mode : S.manual;
+    const on = cur === 'TAKEOFF' ? 'TAKEOFF' : cur;
+    document.querySelectorAll('#modeBtns [data-fm]').forEach(b => { b.classList.toggle('on', b.dataset.fm === on); b.classList.toggle('pre', !S.armed && b.dataset.fm === S.manual); b.disabled = (b.dataset.fm === 'RTL' && !S.armed) || (b.dataset.fm === 'TAKEOFF' && S.armed); });
   }
   document.querySelectorAll('#modeBtns [data-fm]').forEach(b => b.onclick = () => { pickMode(b.dataset.fm); b.blur(); }); // blur: Space must not re-press the button
   function land() { if (S.armed && S.mode !== 'DISARMED') setMode('LAND'); }
