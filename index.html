@@ -1018,8 +1018,8 @@ function frame() {
     }
   }
   if (world) droneFx(world.drone, world.rotors, dt, time, sim?.active ? (sim.armed ? 1 : 0) : 1, sim?.active ? sim.armed : true);
-  if (!sim?.active) controls.update();
-  const focus = sim?.active ? world.drone.position : controls.target;
+  if (!sim?.active && !planeSim?.active) controls.update();
+  const focus = sim?.active ? world.drone.position : planeSim?.active ? planeSim.state.pos : controls.target;
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 1500);
   moon.target.position.copy(focus); moon.position.copy(focus).add(_b.set(-600, 1500, 500));
   if (vr?.active) { vr.update(dt); _vrCam.position.copy(vr.viewerPosition(_c3)); ezTrees?.update(_vrCam, dt); grass?.update(_vrCam, dt); }

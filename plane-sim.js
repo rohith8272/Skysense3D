@@ -3,90 +3,105 @@
 // the light aircraft with keyboard controls.
 
 export function initPlaneSim({ THREE, camera, controls, scene, world }) {
-  const V3 = THREE.Vector3, rad = Math.PI / 180;
+  const V3 = THREE.Vector3;
+  const DEG = Math.PI / 180;
   const plane = world.plane;
-  if (!plane) return null;
+  if (!plane) { console.warn('plane-sim: no plane in world'); return null; }
 
   const rw = world.rw; // { A:[x,z], u:[ux,uz], L }
+  if (!rw) { console.warn('plane-sim: no runway data'); return null; }
   const gy = world.gy;
 
-  // ---- state
+  /* ---------------------------------------------------------------- state */
   const S = {
     active: false,
     pos: new V3(),
     vel: new V3(),
-    yaw: 0,
-    pitch: 0,
-    roll: 0,
+    yaw: 0,       // rad, 0 = +z direction, increases CW (looking down)
+    pitch: 0,     // rad, positive = nose up
+    roll: 0,      // rad, positive = right wing down
     throttle: 0,
-    speed: 0,
+    speed: 0,     // m/s, ground speed on ground, airspeed in air
     airborne: false,
     crashed: false,
     agl: 0,
     msg: '', msgT: 0,
   };
 
-  // ---- physics (light single-engine prop, loosely Cessna 172-ish)
-  const MASS = 1100;
-  const WING_AREA = 16;
-  const CL_ALPHA = 5.0;
-  const CL_MAX = 1.5;
-  const CD0 = 0.03;
-  const CD_I = 0.045;
-  const THRUST_MAX = 5500;
-  const STALL_SPEED = 20;
-  const ROT_SPEED = 28;
-  const PITCH_RATE = 25 * rad;
-  const YAW_RATE = 15 * rad;
-  const G = 9.81;
-  const RHO = 1.225;
-  const GEAR_H = 1.6;
+  /* ---------------------------------------------------------------- physics constants */
+  const MASS       = 1100;   // kg
+  const WING_AREA  = 16;     // m²
+  const CL_ALPHA   = 5.0;    // lift slope per radian
+  const CL_MAX     = 1.5;
+  const CD0        = 0.03;   // parasitic drag coefficient
+  const CD_I_K     = 0.045;  // induced drag factor
+  const THRUST_MAX = 5500;   // N
+  const STALL_IAS  = 20;     // m/s
+  const ROT_SPEED  = 28;     // m/s, speed at which you can rotate
+  const PITCH_RATE = 30 * DEG; // rad/s
+  const ROLL_RATE  = 60 * DEG; // rad/s
+  const YAW_RATE   = 20 * DEG; // rad/s
+  const G          = 9.81;
+  const RHO        = 1.225;  // kg/m³
+  const GEAR_H     = 1.6;    // m above ground surface for gear clearance
 
-  // ---- keyboard
+  /* ---------------------------------------------------------------- input */
   const keys = {};
-  function onKey(e) {
-    if (!S.active || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-    keys[e.key.toLowerCase()] = e.type === 'keydown';
+  function onKeyDown(e) {
+    if (!S.active) return;
+    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    // prevent browser scroll on arrow keys and space while flying
+    if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
   }
-  addEventListener('keydown', onKey);
-  addEventListener('keyup', onKey);
+  function onKeyUp(e) {
+    if (!S.active) return;
+    keys[e.key.toLowerCase()] = false;
+  }
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
 
-  const ax = (pos, neg) => {
+  /** axis helper: returns +1, -1 or 0 */
+  function axis(posKeys, negKeys) {
     let v = 0;
-    for (const k of pos) if (keys[k]) v += 1;
-    for (const k of neg) if (keys[k]) v -= 1;
-    return v;
-  };
+    for (const k of posKeys) if (keys[k]) v += 1;
+    for (const k of negKeys) if (keys[k]) v -= 1;
+    return THREE.MathUtils.clamp(v, -1, 1);
+  }
 
-  // ---- HUD
+  /* ---------------------------------------------------------------- HUD */
   const hud = document.createElement('div');
   hud.id = 'planehud';
   hud.hidden = true;
+  hud.style.cssText = 'position:fixed;bottom:16px;left:16px;background:rgba(14,20,26,.85);' +
+    'color:#d0d4d8;padding:10px 14px;border-radius:8px;font:12px/1.5 system-ui,sans-serif;' +
+    'z-index:30;max-width:460px;backdrop-filter:blur(6px)';
   hud.innerHTML = `
-    <div class="row"><div id="planedata"></div><div id="planemsg"></div></div>
-    <details><summary>Keys</summary>W increase throttle · S decrease throttle<br>
-    ↑/↓ pitch (nose up/down) · ←/→ or A/D roll (bank)<br>
-    Q/E yaw (rudder) · Shift faster · C camera (side/chase/pilot) · F or Esc exit</details>
-  `;
-  hud.style.cssText = 'position:fixed;bottom:16px;left:16px;background:rgba(14,20,26,.82);color:#d0d4d8;padding:10px 14px;border-radius:8px;font:12px/1.5 system-ui,sans-serif;z-index:30;max-width:440px;backdrop-filter:blur(6px)';
+    <div id="planedata" style="font:12px/1.5 ui-monospace,Menlo,Consolas,monospace"></div>
+    <div id="planemsg" style="color:#ffcf6b;min-height:1.2em"></div>
+    <details style="color:#a9b6bf;margin-top:4px"><summary style="cursor:pointer">Controls</summary>
+    W/S throttle &nbsp; ↑/↓ pitch &nbsp; ←/→ or A/D roll &nbsp; Q/E rudder<br>
+    C cycle camera (side / chase / pilot) &nbsp; F or Esc exit</details>`;
   document.body.appendChild(hud);
 
   function say(msg, dur = 4) { S.msg = msg; S.msgT = dur; }
 
-  // ---- start / stop
+  /* ---------------------------------------------------------------- start */
   function start() {
     if (S.active) return;
     S.active = true;
     S.crashed = false;
 
+    // Position on the runway at ~8% from threshold A
     const { A, u, L } = rw;
-    const f = 0.08;
-    const sx = A[0] + u[0] * L * f;
-    const sz = A[1] + u[1] * L * f;
+    const startFrac = 0.08;
+    const sx = A[0] + u[0] * L * startFrac;
+    const sz = A[1] + u[1] * L * startFrac;
     const sy = gy(sx, sz) + GEAR_H;
 
     S.pos.set(sx, sy, sz);
-    S.yaw = Math.atan2(u[0], u[1]);
+    S.yaw = Math.atan2(u[0], u[1]); // heading along the runway
     S.pitch = 0;
     S.roll = 0;
     S.throttle = 0;
@@ -94,26 +109,33 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
     S.airborne = false;
     S.vel.set(0, 0, 0);
 
-    plane.position.copy(S.pos);
-    plane.rotation.set(0, 0, 0);
-    plane.lookAt(sx + u[0] * 10, sy, sz + u[1] * 10);
-
+    // stop the auto-flight path
     world.skipPlane(null);
 
+    // position the 3D model
+    plane.position.copy(S.pos);
+    applyOrientation();
+
     // initial camera: side of runway looking at the plane
-    const n = [-u[1], u[0]];
-    camera.position.set(sx + n[0] * 40, sy + 5, sz + n[1] * 40);
-    controls.target.copy(S.pos);
+    const perp = [-u[1], u[0]]; // perpendicular to runway
+    camera.position.set(sx + perp[0] * 45, sy + 6, sz + perp[1] * 45);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(S.pos);
     controls.enabled = false;
     camera.fov = 55;
     camera.updateProjectionMatrix();
+
     camMode = 'side';
     camTarget.copy(S.pos);
 
+    // clear key state
+    for (const k of Object.keys(keys)) delete keys[k];
+
     hud.hidden = false;
-    say('On the runway. W = throttle up, rotate at ~100 km/h, pull nose up with ↑', 8);
+    say('On the runway — W to increase throttle, rotate at ~100 km/h, pull up with ↑', 8);
   }
 
+  /* ---------------------------------------------------------------- stop */
   function stop() {
     if (!S.active) return;
     S.active = false;
@@ -122,228 +144,277 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
     camera.fov = 50;
     camera.updateProjectionMatrix();
     camera.up.set(0, 1, 0);
+    for (const k of Object.keys(keys)) delete keys[k];
+    // restore auto-flight
     world.resyncPlane();
-    Object.keys(keys).forEach(k => delete keys[k]);
   }
 
-  // ---- physics
+  /* ---------------------------------------------------------------- physics step */
   function step(dt) {
     if (S.crashed) return;
+    dt = Math.min(dt, 0.05); // cap substep
 
-    // throttle
-    const tIn = ax(['w'], ['s']);
+    // --- throttle
+    const tIn = axis(['w'], ['s']);
     S.throttle = THREE.MathUtils.clamp(S.throttle + tIn * dt * 0.5, 0, 1);
 
-    // control inputs
-    const pitchIn = ax(['arrowup'], ['arrowdown']);
-    const rollIn = ax(['arrowright', 'd'], ['arrowleft', 'a']);
-    const yawIn = ax(['e'], ['q']);
-    const fast = keys['shift'] ? 1.5 : 1;
+    // --- control inputs
+    const pitchIn = axis(['arrowup'], ['arrowdown']); // up arrow = pitch up (nose up)
+    const rollIn  = axis(['arrowright', 'd'], ['arrowleft', 'a']);
+    const yawIn   = axis(['e'], ['q']);
 
-    // orientation
-    S.pitch = THREE.MathUtils.clamp(S.pitch + pitchIn * PITCH_RATE * fast * dt, -40 * rad, 40 * rad);
-    if (!S.airborne) S.pitch = Math.max(S.pitch, -5 * rad); // can't nose-dive on the ground
+    // --- orientation rates
+    S.pitch += pitchIn * PITCH_RATE * dt;
+    S.pitch = THREE.MathUtils.clamp(S.pitch, -30 * DEG, 35 * DEG);
+    if (!S.airborne) S.pitch = THREE.MathUtils.clamp(S.pitch, -3 * DEG, 15 * DEG);
 
     // roll
-    const rollTarget = rollIn * 55 * rad * fast;
-    S.roll = THREE.MathUtils.lerp(S.roll, rollTarget, 3 * dt);
-    if (Math.abs(rollIn) < 0.1) S.roll = THREE.MathUtils.lerp(S.roll, 0, 2 * dt);
-    if (!S.airborne) S.roll = THREE.MathUtils.lerp(S.roll, 0, 8 * dt); // wings level on ground
+    if (Math.abs(rollIn) > 0.1) {
+      S.roll += rollIn * ROLL_RATE * dt;
+    } else {
+      // auto-level when no input
+      S.roll *= Math.max(0, 1 - 2.5 * dt);
+    }
+    S.roll = THREE.MathUtils.clamp(S.roll, -60 * DEG, 60 * DEG);
+    if (!S.airborne) S.roll *= Math.max(0, 1 - 10 * dt); // flatten on ground
 
     // yaw: rudder + bank-induced turn
     S.yaw += yawIn * YAW_RATE * dt;
-    if (S.airborne && Math.abs(S.roll) > 2 * rad) {
-      S.yaw += G * Math.tan(S.roll) / Math.max(S.speed, 15) * dt;
+    if (S.airborne && Math.abs(S.roll) > 2 * DEG && S.speed > 5) {
+      const turnRate = G * Math.tan(S.roll) / Math.max(S.speed, 10);
+      S.yaw += turnRate * dt;
     }
 
-    // forward direction (horizontal + pitch)
-    const cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
-    const sy = Math.sin(S.yaw), cy = Math.cos(S.yaw);
-    const fwd = new V3(sy * cp, sp, cy * cp).normalize();
+    // --- forward direction from yaw + pitch
+    const cosP = Math.cos(S.pitch), sinP = Math.sin(S.pitch);
+    const sinY = Math.sin(S.yaw), cosY = Math.cos(S.yaw);
+    const fwd = new V3(sinY * cosP, sinP, cosY * cosP);
 
-    // thrust
+    // --- forces
     const thrust = THRUST_MAX * S.throttle;
+    const q = 0.5 * RHO * S.speed * S.speed; // dynamic pressure
 
-    // aerodynamics
-    const q = 0.5 * RHO * S.speed * S.speed;
-    let CL = Math.min(CL_ALPHA * S.pitch, CL_MAX);
-    if (S.pitch < 0) CL = Math.max(CL, -0.3); // slight negative lift when nose down
-    if (S.speed < STALL_SPEED && S.airborne) CL *= (S.speed / STALL_SPEED);
+    // lift: proportional to angle of attack (≈ pitch for simple model)
+    let CL = CL_ALPHA * S.pitch;
+    CL = THREE.MathUtils.clamp(CL, -0.3, CL_MAX);
+    // stall: reduce lift at low speeds
+    if (S.speed < STALL_IAS) CL *= (S.speed / STALL_IAS) * (S.speed / STALL_IAS);
     const lift = q * WING_AREA * CL;
-    const CD = CD0 + CD_I * CL * CL;
+
+    // drag
+    const CD = CD0 + CD_I_K * CL * CL;
     const drag = q * WING_AREA * CD;
 
-    // acceleration
+    // --- acceleration
     const acc = new V3();
-    acc.addScaledVector(fwd, thrust / MASS);
-    acc.y += lift / MASS - G;
 
+    // thrust along forward direction
+    acc.addScaledVector(fwd, thrust / MASS);
+
+    // lift acts upward (perpendicular to wings, simplified as world-up)
+    acc.y += lift / MASS;
+
+    // gravity
+    acc.y -= G;
+
+    // drag opposes velocity
     if (S.speed > 0.5) {
       const dragDir = S.vel.clone().normalize();
       acc.addScaledVector(dragDir, -drag / MASS);
     }
 
-    // ground friction
+    // ground: rolling friction, no sinking
     if (!S.airborne) {
-      const mu = S.speed < 0.5 ? 0.01 : 0.025;
-      if (S.speed > 0.1) {
+      const friction = 0.025 * G; // rolling friction deceleration
+      if (S.speed > 0.3) {
         const dragDir = S.vel.clone().normalize();
-        acc.addScaledVector(dragDir, -mu * MASS * G / MASS);
+        acc.addScaledVector(dragDir, -friction);
       }
-      // keep on the ground surface
-      acc.y = Math.max(acc.y, 0);
+      // no sinking through the ground
+      if (acc.y < 0) acc.y = 0;
     }
 
-    // integrate velocity
+    // --- integrate
     S.vel.addScaledVector(acc, dt);
 
-    // on ground: project velocity onto horizontal plane
     if (!S.airborne) {
+      // on the ground: keep velocity horizontal
       S.vel.y = Math.max(S.vel.y, 0);
-      S.speed = Math.sqrt(S.vel.x * S.vel.x + S.vel.z * S.vel.z);
-    } else {
-      S.speed = S.vel.length();
+      // prevent rolling backwards
+      const headingDot = S.vel.x * sinY + S.vel.z * cosY;
+      if (headingDot < -0.1) {
+        S.vel.set(0, 0, 0);
+      }
     }
 
-    // integrate position
+    S.speed = S.airborne ? S.vel.length() : Math.sqrt(S.vel.x * S.vel.x + S.vel.z * S.vel.z);
+
+    // --- integrate position
     S.pos.addScaledVector(S.vel, dt);
 
-    // ground interaction
-    const gnd = gy(S.pos.x, S.pos.z) + GEAR_H;
-    S.agl = S.pos.y - gnd;
+    // --- ground interaction
+    const groundY = gy(S.pos.x, S.pos.z) + GEAR_H;
+    S.agl = S.pos.y - groundY;
 
     if (!S.airborne) {
-      S.pos.y = gnd;
-      // check for takeoff
-      if (S.speed > ROT_SPEED && S.pitch > 3 * rad) {
+      S.pos.y = groundY;
+      // takeoff: enough speed + nose pitched up
+      if (S.speed > ROT_SPEED && S.pitch > 4 * DEG) {
         S.airborne = true;
-        say('Airborne! Use ↑↓ for pitch, ←→ for bank', 4);
+        S.vel.y = S.speed * Math.sin(S.pitch) * 0.5; // initial climb rate
+        say('Airborne! ↑/↓ pitch · ←/→ bank · C for pilot view', 5);
       }
-    } else if (S.pos.y < gnd) {
-      // contact with ground while airborne
-      const vDown = -S.vel.y;
-      const tooFast = S.speed > 25;
-      const tooSteep = Math.abs(S.pitch) > 12 * rad || Math.abs(S.roll) > 20 * rad;
-      const hardLanding = vDown > 4;
-      if (tooFast || tooSteep || hardLanding) {
+    } else if (S.pos.y <= groundY) {
+      // landing / crash detection
+      const sinkRate = -S.vel.y; // positive = descending
+      const tooHard  = sinkRate > 5;
+      const tooTilted = Math.abs(S.roll) > 25 * DEG || S.pitch < -10 * DEG;
+      const tooFast   = S.speed > 45; // ~162 km/h
+
+      if (tooHard || tooTilted) {
         S.crashed = true;
-        S.vel.set(0, 0, 0); S.speed = 0; S.throttle = 0;
-        S.pos.y = gnd;
-        say('Crash! Press F or Esc to exit, or F again to retry.', 20);
+        S.vel.set(0, 0, 0);
+        S.speed = 0;
+        S.throttle = 0;
+        S.pos.y = groundY;
+        say('Crash! Press F to retry or Esc to exit.', 30);
       } else {
-        S.pos.y = gnd;
+        // survived landing
+        S.pos.y = groundY;
         S.vel.y = 0;
         S.airborne = false;
-        say('Touchdown! Use S to brake.', 4);
+        S.pitch = THREE.MathUtils.clamp(S.pitch, -3 * DEG, 10 * DEG);
+        say('Touchdown! Brake with S.', 4);
       }
     }
 
-    // keep in terrain bounds
-    const mx = 2400, mz = 1200;
-    if (Math.abs(S.pos.x) > mx || Math.abs(S.pos.z) > mz) {
-      S.pos.x = THREE.MathUtils.clamp(S.pos.x, -mx, mx);
-      S.pos.z = THREE.MathUtils.clamp(S.pos.z, -mz, mz);
-      say('Turning back — edge of the terrain', 2);
-      // nudge velocity back inward
-      if (S.pos.x >= mx) S.vel.x = Math.min(S.vel.x, -5);
-      if (S.pos.x <= -mx) S.vel.x = Math.max(S.vel.x, 5);
-      if (S.pos.z >= mz) S.vel.z = Math.min(S.vel.z, -5);
-      if (S.pos.z <= -mz) S.vel.z = Math.max(S.vel.z, 5);
+    // --- stay in terrain bounds
+    const BX = 2400, BZ = 1200;
+    if (Math.abs(S.pos.x) > BX || Math.abs(S.pos.z) > BZ) {
+      S.pos.x = THREE.MathUtils.clamp(S.pos.x, -BX, BX);
+      S.pos.z = THREE.MathUtils.clamp(S.pos.z, -BZ, BZ);
+      // reflect velocity inward
+      if (S.pos.x >=  BX) S.vel.x = -Math.abs(S.vel.x) * 0.5;
+      if (S.pos.x <= -BX) S.vel.x =  Math.abs(S.vel.x) * 0.5;
+      if (S.pos.z >=  BZ) S.vel.z = -Math.abs(S.vel.z) * 0.5;
+      if (S.pos.z <= -BZ) S.vel.z =  Math.abs(S.vel.z) * 0.5;
+      say('Edge of terrain — turning back', 2);
     }
-    // altitude cap
     if (S.pos.y > 600) { S.pos.y = 600; S.vel.y = Math.min(S.vel.y, 0); }
   }
 
-  // ---- visual update
-  function updateVisual(dt) {
-    plane.position.copy(S.pos);
-
-    // build orientation from yaw → pitch → roll
-    plane.quaternion.setFromEuler(new THREE.Euler(0, S.yaw, 0, 'YXZ'));
-    plane.rotateX(S.pitch);
-    plane.rotateZ(-S.roll);
-
-    // prop spin
-    const propChild = plane.children.find(c => c.geometry?.parameters?.width === 2 && c.position.z > 4);
-    if (propChild) propChild.rotation.z += dt * 60 * (0.25 + S.throttle * 0.75);
-
-    // strobe
-    const strobeChild = plane.children.find(c => c.material?.type === 'MeshBasicMaterial');
-    if (strobeChild) strobeChild.visible = (performance.now() / 1000 % 1.2) < 0.08;
+  /* ---------------------------------------------------------------- visual update */
+  function applyOrientation() {
+    // The plane model has +Z forward (nose), +X right (starboard wing), +Y up.
+    // Build quaternion: yaw around world Y, then pitch around local X, then roll around local Z.
+    const euler = new THREE.Euler(S.pitch, S.yaw, -S.roll, 'YXZ');
+    plane.quaternion.setFromEuler(euler);
   }
 
-  // ---- camera
-  let camMode = 'side'; // side | chase | pilot
-  const camTarget = new V3();
-  const camQ = new THREE.Quaternion(); // smoothed pilot-view quaternion
+  function updateVisual(dt) {
+    plane.position.copy(S.pos);
+    applyOrientation();
 
-  function updateCamera(dt) {
-    camTarget.lerp(S.pos, 5 * dt);
+    // prop spin — the prop is the BoxGeometry child near the nose
+    for (const child of plane.children) {
+      if (child.isMesh && child.geometry?.parameters?.width === 2) {
+        child.rotation.z += dt * 60 * (0.3 + S.throttle * 0.7);
+        break;
+      }
+    }
 
-    if (camMode === 'side') {
-      // from the side of the runway, tracking the plane
-      const n = [-rw.u[1], rw.u[0]];
-      const side = new V3(S.pos.x + n[0] * 40, Math.max(S.pos.y + 3, gy(S.pos.x, S.pos.z) + 6), S.pos.z + n[1] * 40);
-      camera.position.lerp(side, 2 * dt);
-      camera.lookAt(camTarget);
-      camera.up.set(0, 1, 0);
-    } else if (camMode === 'chase') {
-      const behind = new V3(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
-      const target = S.pos.clone().addScaledVector(behind, 25).add(new V3(0, 10, 0));
-      target.y = Math.max(target.y, gy(target.x, target.z) + 3);
-      camera.position.lerp(target, 3 * dt);
-      camera.lookAt(camTarget);
-      camera.up.set(0, 1, 0);
-    } else if (camMode === 'pilot') {
-      // Static pilot view — like a flight simulator cockpit cam.
-      // Camera is fixed inside the aircraft, looking forward through
-      // the windscreen, and tilts with the plane's orientation so the
-      // pilot feels roll, pitch and yaw exactly as in a real cockpit.
-
-      // Pilot eye position: slightly above and behind the plane origin
-      const eyeOffset = new V3(0, 1.4, 1.8); // up 1.4m, forward 1.8m from CG
-      eyeOffset.applyQuaternion(plane.quaternion);
-      camera.position.copy(S.pos).add(eyeOffset);
-
-      // Look direction: forward along aircraft axis, slightly down
-      // (pilots look slightly below the horizon to see instruments/runway)
-      const lookFwd = new V3(0, -0.08, 5);
-      lookFwd.applyQuaternion(plane.quaternion);
-      const lookAt = camera.position.clone().add(lookFwd);
-
-      // Up vector follows the aircraft's local up — this gives the
-      // banked-horizon effect that makes it feel like a real cockpit
-      const up = new V3(0, 1, 0).applyQuaternion(plane.quaternion);
-      camera.up.copy(up);
-      camera.lookAt(lookAt);
-
-      // Wider FOV in pilot view for peripheral vision
-      if (camera.fov !== 70) { camera.fov = 70; camera.updateProjectionMatrix(); }
+    // strobe — the MeshBasicMaterial child (red light)
+    for (const child of plane.children) {
+      if (child.isMesh && child.material?.color?.r > 0.9 && child.material?.color?.g < 0.2) {
+        child.visible = (performance.now() / 1000 % 1.2) < 0.08;
+        break;
+      }
     }
   }
 
-  // ---- HUD display
+  /* ---------------------------------------------------------------- camera */
+  let camMode = 'side'; // 'side' | 'chase' | 'pilot'
+  const camTarget = new V3();
+
+  function updateCamera(dt) {
+    // smooth tracking target
+    camTarget.lerp(S.pos, Math.min(1, 6 * dt));
+
+    if (camMode === 'side') {
+      // Static side view — perpendicular to runway, tracking the plane
+      const perp = [-rw.u[1], rw.u[0]];
+      const sidePos = new V3(
+        S.pos.x + perp[0] * 45,
+        Math.max(S.pos.y + 4, gy(S.pos.x, S.pos.z) + 7),
+        S.pos.z + perp[1] * 45
+      );
+      camera.position.lerp(sidePos, Math.min(1, 2.5 * dt));
+      camera.up.set(0, 1, 0);
+      camera.lookAt(camTarget);
+
+    } else if (camMode === 'chase') {
+      // Third-person chase cam behind and above
+      const behind = new V3(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
+      const chasePos = S.pos.clone().addScaledVector(behind, 28).add(new V3(0, 10, 0));
+      chasePos.y = Math.max(chasePos.y, gy(chasePos.x, chasePos.z) + 4);
+      camera.position.lerp(chasePos, Math.min(1, 3.5 * dt));
+      camera.up.set(0, 1, 0);
+      camera.lookAt(camTarget);
+
+    } else if (camMode === 'pilot') {
+      // ---- FLIGHT-SIMULATOR PILOT VIEW ----
+      // Camera locked inside the cockpit looking through the windscreen.
+      // Rolls, pitches and yaws with the aircraft — horizon tilts when banking,
+      // just like a real flight simulator.
+
+      // Eye position in aircraft-local space: seated behind the windscreen
+      const eyeLocal = new V3(0, 1.5, 2.0); // 1.5m up, 2m forward of CG
+      eyeLocal.applyQuaternion(plane.quaternion);
+      camera.position.copy(S.pos).add(eyeLocal);
+
+      // Look target: far ahead along the aircraft's nose axis
+      const lookLocal = new V3(0, 0, 100); // straight ahead
+      lookLocal.applyQuaternion(plane.quaternion);
+      const lookPos = camera.position.clone().add(lookLocal);
+
+      // Up vector follows the aircraft's local Y (top of the cabin)
+      // This is what makes the horizon bank — essential for flight-sim feel
+      const upDir = new V3(0, 1, 0).applyQuaternion(plane.quaternion);
+      camera.up.copy(upDir);
+      camera.lookAt(lookPos);
+
+      // wider FOV for cockpit immersion
+      if (Math.abs(camera.fov - 72) > 0.5) {
+        camera.fov = 72;
+        camera.updateProjectionMatrix();
+      }
+    }
+  }
+
+  /* ---------------------------------------------------------------- HUD */
   function updateHud(dt) {
     const kmh = Math.round(S.speed * 3.6);
-    const alt = Math.round(S.agl);
+    const alt = Math.max(0, Math.round(S.agl));
     const thr = Math.round(S.throttle * 100);
-    const hdg = Math.round(((S.yaw / rad * (180 / Math.PI) + 360) % 360));
-    // simpler heading calc
     const hdgDeg = Math.round(((S.yaw * 180 / Math.PI) % 360 + 360) % 360);
 
-    const data = document.getElementById('planedata');
-    if (data) {
-      const status = S.crashed ? ' <span style="color:#ff4040">✕ CRASHED</span>' :
-                     S.airborne ? ' ✈ AIRBORNE' : ' ON GROUND';
-      data.innerHTML = `<b>${kmh}</b> km/h &nbsp; AGL <b>${Math.max(0, alt)}</b> m &nbsp; THR <b>${thr}</b>% &nbsp; HDG <b>${hdgDeg}°</b>${status}`;
+    const el = document.getElementById('planedata');
+    if (el) {
+      const status = S.crashed
+        ? '<span style="color:#ff4040;font-weight:700"> ✕ CRASHED</span>'
+        : S.airborne
+          ? '<span style="color:#6be0ff"> ✈ AIRBORNE</span>'
+          : '<span style="color:#a9b6bf"> ▬ GROUND</span>';
+      el.innerHTML =
+        `SPD <b>${kmh}</b> km/h &nbsp; ALT <b>${alt}</b> m &nbsp; THR <b>${thr}</b>% &nbsp; HDG <b>${hdgDeg}°</b>${status}`;
     }
 
     S.msgT -= dt;
-    const msg = document.getElementById('planemsg');
-    if (msg) msg.textContent = S.msgT > 0 ? S.msg : '';
+    const msgEl = document.getElementById('planemsg');
+    if (msgEl) msgEl.textContent = S.msgT > 0 ? S.msg : '';
   }
 
-  // ---- main update
+  /* ---------------------------------------------------------------- update (called each frame) */
   function update(dt) {
     if (!S.active) return;
     step(dt);
@@ -352,6 +423,7 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
     updateHud(dt);
   }
 
+  /* ---------------------------------------------------------------- public API */
   return {
     get active() { return S.active; },
     start,
@@ -364,11 +436,12 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
       camMode = modes[(modes.indexOf(camMode) + 1) % modes.length];
       // restore FOV when leaving pilot view
       if (prev === 'pilot' && camMode !== 'pilot') {
-        camera.fov = 55; camera.updateProjectionMatrix();
+        camera.fov = 55;
+        camera.updateProjectionMatrix();
         camera.up.set(0, 1, 0);
       }
-      const labels = { side: 'Side view', chase: 'Chase cam', pilot: 'Pilot view' };
-      say(labels[camMode] || camMode, 2);
+      const labels = { side: 'Side view', chase: 'Chase cam', pilot: 'Pilot view (flight sim)' };
+      say(labels[camMode], 2);
     },
   };
 }
