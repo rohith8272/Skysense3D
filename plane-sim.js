@@ -21,13 +21,13 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
   let speed = 0, agl = 0, msg = '', msgT = 0;
 
   /* ---- tuning ---- */
-  const THRUST     = 10;      // m/s² at full throttle
+  const THRUST     = 5;       // m/s² — low for LOS RC-style flying
   const BASE_LIFT  = 0.045;   // lift coeff at zero AoA  → v²·0.045
   const AOA_LIFT   = 0.30;    // extra lift per radian AoA → v²·(0.045+|aoa|·0.3)
-  const DRAG_K     = 0.004;   // drag coeff              → v²·0.004
-  const PITCH_RATE = 1.8;     // rad/s
-  const ROLL_RATE  = 2.8;     // rad/s
-  const YAW_RATE   = 0.7;     // rad/s
+  const DRAG_K     = 0.012;   // high drag → top speed ≈ 20 m/s (72 km/h)
+  const PITCH_RATE = 2.2;     // rad/s — snappy for tight circuits
+  const ROLL_RATE  = 3.5;     // rad/s
+  const YAW_RATE   = 1.0;     // rad/s
   const GEAR_H     = 1.6;     // m clearance
   const TAKEOFF_V  = 12;      // m/s
 
@@ -219,8 +219,8 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
       }
     }
 
-    // bounds
-    const BX = 2400, BZ = 1200;
+    // bounds — keep within LOS range of the pilot station
+    const BX = 800, BZ = 500;
     if (Math.abs(pos.x) > BX || Math.abs(pos.z) > BZ) {
       pos.x = THREE.MathUtils.clamp(pos.x, -BX, BX);
       pos.z = THREE.MathUtils.clamp(pos.z, -BZ, BZ);
@@ -230,7 +230,7 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
       if (pos.z <= -BZ) vel.z =  Math.abs(vel.z) * 0.5;
       say('Edge of terrain — turning back', 2);
     }
-    if (pos.y > 600) { pos.y = 600; vel.y = Math.min(vel.y, 0); }
+    if (pos.y > 150) { pos.y = 150; vel.y = Math.min(vel.y, 0); say('Altitude limit', 2); }
   }
 
   /* ---- visual ---- */
@@ -270,8 +270,8 @@ export function initPlaneSim({ THREE, camera, controls, scene, world }) {
       camera.lookAt(camTarget);
 
     } else if (camMode === 'chase') {
-      // chase cam from arcade snippet: 26 m behind (−Z = fwd, so +Z is behind), 6 m above
-      const chaseOff = new V3(0, 6, 26).applyQuaternion(q).add(pos);
+      // chase cam: 16 m behind (−Z = fwd, so +Z is behind), 5 m above
+      const chaseOff = new V3(0, 5, 16).applyQuaternion(q).add(pos);
       chaseOff.y = Math.max(chaseOff.y, gy(chaseOff.x, chaseOff.z) + 3);
       camera.position.lerp(chaseOff, Math.min(1, 0.08));
       camera.up.set(0, 1, 0);
