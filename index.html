@@ -363,7 +363,7 @@ function parseOSM(osm) {
 // ---------------------------------------------------------------- scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(), SKY = C('#c4d6e4');
@@ -373,13 +373,13 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.48; controls.minDistance = 6; controls.maxDistance = 2000; // zoom-out limit: together with the fog, the edge of the scanned area is never seen
 scene.add(new THREE.HemisphereLight('#e6f0ff', '#6b7550', 1.25));
 const sun = new THREE.DirectionalLight('#fff0d6', 2.7);
-sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -600, right: 600, top: 600, bottom: -600, near: 10, far: 4000 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; scene.add(sun, sun.target);
 const SUN_DIR = new THREE.Vector3(-0.5, 0.6, 0.55).normalize();
 const hemi = scene.children.find(o => o.isHemisphereLight);
 const moon = new THREE.DirectionalLight('#8fa6d8', 0); moon.position.set(-900, 1500, 700); scene.add(moon, moon.target);
-// atmosphere: post-processing bloom, sun disc, floating particles
+// atmosphere: sun disc, floating particles, low fog
 const atmo = initAtmosphere({ THREE, renderer, scene, camera, sun, SUN_DIR });
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,255,255,.85)'); r.addColorStop(0.45, 'rgba(255,255,255,.18)'); r.addColorStop(1, 'rgba(255,255,255,0)');

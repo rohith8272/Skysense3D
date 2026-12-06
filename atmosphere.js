@@ -1,46 +1,20 @@
 /**
- * atmosphere.js — Post-processing bloom, floating particles, and sun disc
- * Inspired by threejs.org homepage aesthetic: atmospheric glow, subtle particles,
- * and depth through bloom on bright emitters.
+ * atmosphere.js — Sun disc, floating particles, and low ground fog
+ * Subtle atmospheric touches: a sun sprite, dust/pollen particles,
+ * and dawn/dusk ground fog.
  *
  * Usage:
  *   import { initAtmosphere } from './atmosphere.js';
  *   const atmo = initAtmosphere({ THREE, renderer, scene, camera, sun, SUN_DIR });
  *   // in frame loop:   atmo.update(dt, camera);
  *   // instead of renderer.render(scene, camera):   atmo.render();
- *   // on resize:   atmo.resize(w, h);
  *   // on light change:   atmo.onLight(elevation, nightF, overcast);
  */
 
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass }     from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass }     from 'three/addons/postprocessing/OutputPass.js';
-
 export function initAtmosphere({ THREE, renderer, scene, camera, sun, SUN_DIR }) {
 
-  /* ── post-processing pipeline ────────────────────────────── */
-  const size = new THREE.Vector2();
-  renderer.getSize(size);
-
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-
-  // Bloom: subtle glow on the sun, runway lights, drone LEDs, windows at night
-  const bloom = new UnrealBloomPass(size, 0.35, 0.6, 0.85);
-  //                                       strength, radius, threshold
-  composer.addPass(bloom);
-
-  // OutputPass applies tone-mapping + color-space conversion after bloom
-  composer.addPass(new OutputPass());
-
-  // Bloom params that change with time-of-day
-  let bloomDay  = { strength: 0.35, radius: 0.6, threshold: 0.85 };
-  let bloomDusk = { strength: 0.55, radius: 0.7, threshold: 0.65 };
-  let bloomNight= { strength: 0.7,  radius: 0.8, threshold: 0.4  };
-
   /* ── sun disc ────────────────────────────────────────────── */
-  // A bright billboard sprite that tracks the directional light — gives bloom something to bite on
+  // A bright billboard sprite that tracks the directional light
   const sunTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const g = c.getContext('2d');
@@ -61,7 +35,7 @@ export function initAtmosphere({ THREE, renderer, scene, camera, sun, SUN_DIR })
     depthWrite: false,
     depthTest: false,
     fog: false,
-    toneMapped: false   // keep it bright so bloom catches it
+    toneMapped: false
   }));
   sunDisc.renderOrder = 999;
   sunDisc.scale.setScalar(400);
@@ -136,39 +110,13 @@ export function initAtmosphere({ THREE, renderer, scene, camera, sun, SUN_DIR })
 
   /* ── public API ─────────────────────────────────────────── */
   return {
-    composer,
 
     /** Call when sun / time-of-day changes */
     onLight(elevation, nightF, overcast) {
       elev = elevation; night = nightF; oc = overcast;
 
-      // Bloom intensity ramps up at night and during golden hour
-      const t = THREE.MathUtils.clamp;
-      if (night > 0.3) {
-        // Night — strong bloom on lights
-        const f = t((night - 0.3) / 0.7, 0, 1);
-        bloom.strength  = THREE.MathUtils.lerp(bloomDusk.strength, bloomNight.strength, f);
-        bloom.radius    = THREE.MathUtils.lerp(bloomDusk.radius, bloomNight.radius, f);
-        bloom.threshold = THREE.MathUtils.lerp(bloomDusk.threshold, bloomNight.threshold, f);
-      } else if (elevation < 10) {
-        // Golden hour / dusk — medium bloom
-        const f = t((10 - elevation) / 12, 0, 1);
-        bloom.strength  = THREE.MathUtils.lerp(bloomDay.strength, bloomDusk.strength, f);
-        bloom.radius    = THREE.MathUtils.lerp(bloomDay.radius, bloomDusk.radius, f);
-        bloom.threshold = THREE.MathUtils.lerp(bloomDay.threshold, bloomDusk.threshold, f);
-      } else {
-        // Daytime — subtle bloom
-        bloom.strength  = bloomDay.strength;
-        bloom.radius    = bloomDay.radius;
-        bloom.threshold = bloomDay.threshold;
-      }
-
-      if (overcast) {
-        bloom.strength *= 0.5;
-        bloom.threshold = Math.max(bloom.threshold, 0.9);
-      }
-
       // Sun disc — bright at low angles, fade at high noon and below horizon
+      const t = THREE.MathUtils.clamp;
       const sunVis = t(elevation, -2, 6) * (1 - t(elevation, 25, 55) * 0.7) * (overcast ? 0.15 : 1);
       sunDisc.material.opacity = sunVis;
       sunDisc.scale.setScalar(300 + 200 * t(6 - elevation, 0, 10) / 10); // bigger near horizon
@@ -225,26 +173,17 @@ export function initAtmosphere({ THREE, renderer, scene, camera, sun, SUN_DIR })
       fogTex.offset.y += dt * 0.001;
     },
 
-    /** Call instead of renderer.render(scene, camera) */
+    /** Call instead of renderer.render(scene, camera) — no post-processing */
     render() {
-      // The OutputPass applies tone mapping, so disable it on the renderer during
-      // the composer pass to avoid double tone-mapping.
-      const savedTM = renderer.toneMapping;
-      renderer.toneMapping = THREE.NoToneMapping;
-      composer.render();
-      renderer.toneMapping = savedTM;
+      renderer.render(scene, camera);
     },
 
-    /** Call on window resize */
-    resize(w, h) {
-      composer.setSize(w, h);
-    },
+    /** Call on window resize (no-op without post-processing, kept for API compat) */
+    resize(w, h) {},
 
-    // expose for VR fallback (VR can't use post-processing)
-    get active() { return true; },
+    // expose for external access
     sunDisc,
     particles,
-    lowFog,
-    bloom
+    lowFog
   };
 }
