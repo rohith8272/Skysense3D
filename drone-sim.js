@@ -718,11 +718,14 @@ export function initSim(ctx) {
   }
   { const cs = $('#easaClass'); cs.innerHTML = Object.entries(CLASSES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join(''); syncEasa(); }
 
-  // ---- parameter table (shared across Mission/Geofence/Rally panes)
+  // ---- parameter table (filtered per tab: Mission → RTL + Waypoints, Fence → Geofence, Rally → Rally)
+  const TAB_GROUPS = { mission: ['RTL', 'Waypoints'], fence: ['Geofence'], rally: ['Rally'] };
   const paramTbl = document.createElement('table'); paramTbl.id = 'paramList';
+  let paramFilter = null; // which groups to show (null = all)
   function renderParams() {
     let html = '', grp = '';
     for (const p of PARAMS) {
+      if (paramFilter && !paramFilter.includes(p.g)) continue;
       if (p.g !== grp) { grp = p.g; html += `<tr class="grp"><td colspan="3">${grp}</td></tr>`; }
       let input;
       if (p.values) input = `<select data-p="${p.n}">${Object.entries(p.values).map(([v, t]) => `<option value="${v}" ${+v === P[p.n] ? 'selected' : ''}>${v}: ${t}</option>`).join('')}</select>`;
@@ -734,9 +737,13 @@ export function initSim(ctx) {
     paramTbl.querySelectorAll('[data-p]').forEach(el => el.onchange = () => setParam(el.dataset.p, +el.value));
     paramTbl.querySelectorAll('[data-bit]').forEach(el => el.onchange = () => { const n = el.dataset.of, b = +el.dataset.bit; setParam(n, el.checked ? (P[n] | b) : (P[n] & ~b)); });
   }
-  // Move the shared param table into whichever paramSection the user opens
+  // Move the shared param table into whichever paramSection the user opens, filtering by tab
   document.querySelectorAll('.paramSection').forEach(d => d.addEventListener('toggle', () => {
-    if (d.open) { const host = d.querySelector('.paramHost'); if (host && paramTbl.parentNode !== host) { host.appendChild(paramTbl); } renderParams(); }
+    if (d.open) {
+      const pane = d.closest('[data-pane]'); const paneId = pane?.dataset.pane || '';
+      paramFilter = TAB_GROUPS[paneId] || null;
+      const host = d.querySelector('.paramHost'); if (host && paramTbl.parentNode !== host) { host.appendChild(paramTbl); } renderParams();
+    }
   }));
   document.querySelectorAll('.bParamReset2').forEach(b => b.onclick = () => { for (const p of PARAMS) P[p.n] = p.def; changed(); renderParams(); say('Parameters reset to ArduPilot defaults'); emit('param', {}); });
   document.querySelectorAll('.bParamExport2').forEach(b => b.onclick = () => download('ljungbyhed-fence-rally.param', PARAMS.map(p => `${p.n},${P[p.n]}`).join('\n') + '\n'));

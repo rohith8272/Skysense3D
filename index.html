@@ -89,6 +89,7 @@
   #simmap button{font:inherit;border:1px solid #c5ced5;background:#fff;border-radius:6px;padding:3px 8px;cursor:pointer}
   #simmap button.primary{background:#0b6e8a;color:#fff;border-color:#0b6e8a} #simmap button.on{background:#ffd23a;border-color:#d6a900}
   #simmap button:disabled{opacity:.45;cursor:default}
+  .tutBtn{margin-top:6px;background:#eef6f9!important;border-color:#0b6e8a!important;color:#0b6e8a;font-size:11.5px}
   .paramSection{margin-top:8px;border:1px solid #d0d7dd;border-radius:6px;padding:4px 8px}
   .paramSection summary{cursor:pointer;font-weight:600;font-size:12px;color:#3a4a55}
   .paramSection[open] summary{margin-bottom:6px}
@@ -128,7 +129,7 @@
   <div class="btns">
     <button data-mode="sim">Fly the drone (P)</button>
     <button data-mode="academy" class="acad">Drone Academy</button>
-    <button data-mode="plane">Fly the plane (F)</button>
+    <button data-mode="plane" hidden>Fly the plane (F)</button>
   </div>
   <div id="note" hidden></div>
 </div>
@@ -148,23 +149,26 @@
 <div id="academy" hidden></div>
 <div id="simmap" hidden>
   <div class="mbar"><b>Planner</b><span id="mapinfo"></span><button id="bDock">⇥ Dock</button><button id="bFit">Fit</button><button id="bCloseMap" title="Hide (M)">✕</button></div>
-  <div class="tabs"><button class="tab on" data-tab="scene">Scene</button><button class="tab" data-tab="mission">Mission</button><button class="tab" data-tab="fence">Geofence</button><button class="tab" data-tab="rally">Rally</button><button class="tab" data-tab="easa">Operation</button><button class="tab" data-tab="check">Pre-flight</button><button class="tab" data-tab="light">Settings</button></div>
+  <div class="tabs"><button class="tab on" data-tab="scene">Scene</button><button class="tab" data-tab="check">Pre-flight</button><button class="tab" data-tab="mission">Mission</button><button class="tab" data-tab="fence">Geofence</button><button class="tab" data-tab="rally">Rally</button><button class="tab" data-tab="easa">Operation</button><button class="tab" data-tab="light">Settings</button></div>
   <div id="mapwrap"><div id="mapGrip" title="Drag to resize"></div><canvas id="mapcv" width="560" height="300"></canvas></div>
   <div class="pane" data-pane="mission" hidden>
     <div class="mrow">New waypoints: alt <input id="wpAlt" type="number" value="40" min="2" max="500" step="5"> m (above home) · speed <input id="wpSpd" type="number" value="10" min="0.5" max="17"> m/s <label><input type="checkbox" id="wpAll"> apply to all</label></div>
     <div class="mrow">At the end <select id="wpEnd"><option value="rth">RTL</option><option value="land">LAND at last waypoint</option><option value="hover">LOITER</option></select> <button data-tool="wp">Add waypoints</button><button data-tool="home">Move home</button></div>
     <div class="mrow"><button id="bStart" class="primary">Take off &amp; fly mission</button><button id="bUndo">Undo</button><button id="bClear">Clear</button><button id="bImport">Import file</button><button id="bExport">Export .waypoints</button><input type="file" id="wpFile" accept=".waypoints,.txt,.param,.parm" hidden></div>
     <details class="paramSection"><summary>Parameters</summary><div class="scroll paramHost"></div><div class="mrow"><button class="bParamReset2">Reset to defaults</button><button class="bParamExport2">Save .param</button></div></details>
+    <div class="mrow"><button class="tutBtn" data-tutorial="mission">📖 Mission tutorial</button></div>
   </div>
   <div class="pane" data-pane="fence" hidden>
     <div class="mrow"><button data-tool="fence">Inclusion polygon</button><button data-tool="excl">Exclusion zone</button><button id="bExclNew">New exclusion zone</button><button id="bFenceAuto">Box around mission</button><button id="bFenceClear">Clear</button><button id="bFenceExport">Export fence</button></div>
     <div class="mrow" style="color:#56636c">Green = stay inside, red = keep out, blue ring = FENCE_RADIUS. Dashed means FENCE_ENABLE = 0.</div>
     <details class="paramSection"><summary>Parameters</summary><div class="scroll paramHost"></div><div class="mrow"><button class="bParamReset2">Reset to defaults</button><button class="bParamExport2">Save .param</button></div></details>
+    <div class="mrow"><button class="tutBtn" data-tutorial="fence">📖 Geofence tutorial</button></div>
   </div>
   <div class="pane" data-pane="rally" hidden>
     <div class="mrow"><button data-tool="rally">Add rally points</button> alt <input id="rallyAlt" type="number" value="30" min="5" max="500" step="5"> m (above home) <button id="bRallyClear">Clear</button><button id="bRallyExport">Export rally</button></div>
     <div class="mrow" style="color:#56636c">On RTL the drone goes to the closest rally point, or home if home is closer (RALLY_INCL_HOME) or every rally point is beyond RALLY_LIMIT_KM.</div>
     <details class="paramSection"><summary>Parameters</summary><div class="scroll paramHost"></div><div class="mrow"><button class="bParamReset2">Reset to defaults</button><button class="bParamExport2">Save .param</button></div></details>
+    <div class="mrow"><button class="tutBtn" data-tutorial="rally">📖 Rally & RTL tutorial</button></div>
   </div>
   <div class="pane" data-pane="check" hidden>
     <div class="mrow"><b id="checkSum"></b><button id="bCheck">Run again</button></div>
@@ -178,7 +182,7 @@
       EASA open-category regulations (EU 2019/947) — all in the browser.<br>
       <span style="color:#8a929a">▸ <b>Fly the drone</b> — take off with T, fly with WASD/arrows, plan missions in the planner<br>
       ▸ <b>Drone Academy</b> — guided tutorials on EASA categories, mission planning and ArduPilot parameters<br>
-      ▸ <b>Fly the plane</b> — take off and fly the fixed-wing aircraft along the runway with keyboard controls</span>
+      </span>
     </div>
   </div>
   <div class="pane" data-pane="light" hidden>
@@ -862,7 +866,7 @@ addEventListener('keydown', e => {
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !world) return;
   const k = e.key.toLowerCase();
   if (k === 'p') setMode(sim?.active ? 'orbit' : 'sim');
-  else if (k === 'f' && !sim?.active) setMode(planeSim?.active ? 'orbit' : 'plane');
+  // plane mode disabled — else if (k === 'f' && !sim?.active) setMode(planeSim?.active ? 'orbit' : 'plane');
   else if (k === 'c' && planeSim?.active) planeSim.cycleCam();
   else if (k === 'escape' && (sim?.active || planeSim?.active) && $('#pano').hidden) setMode('orbit');
 });
@@ -1057,6 +1061,11 @@ async function start() {
     sim = initSim({ THREE, camera, controls, scene, world, toLocal, mapImage: L.tex.image, W, H });
     let instructor = null; try { instructor = initInstructor(THREE); } catch (e) { console.warn('Instructor unavailable', e); }
     academy = initAcademy({ sim, instructor, enterSim: () => setMode('sim'), exitSim: () => setMode('orbit') });
+    // wire tutorial buttons in Mission, Fence, Rally tabs to their academy lessons
+    const tutMap = { mission: 4, fence: 5, rally: 6 };
+    document.querySelectorAll('[data-tutorial]').forEach(b => b.onclick = () => {
+      const idx = tutMap[b.dataset.tutorial]; if (idx != null && academy) { setMode('academy'); academy.go(idx, 0); }
+    });
     try { planeSim = initPlaneSim({ THREE, camera, controls, scene, world }); } catch (e) { console.warn('Plane sim unavailable', e); }
     if (new URLSearchParams(location.search).has('academy')) setMode('academy');
     try { log('Growing detailed trees (EZ-Tree)…', 85); ezTrees = initEzTrees({ THREE, scene, groups: world.treeGroups, gy: world.gy }); } catch (e) { console.warn('EZ-Tree failed, keeping simple trees', e); }
