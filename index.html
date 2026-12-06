@@ -16,7 +16,7 @@
   #hud button:disabled{opacity:.4;cursor:default}
   #hud #vrBtn{background:#5b3cc4;color:#fff;border-color:#5b3cc4;font-weight:600}
   #note{margin-top:6px;color:#8a5a00;font-size:11.5px}
-  #creditsInline a{color:inherit}
+  #creditsInline a{color:#C0C0C0;text-decoration-color:rgba(192,192,192,.3)} #creditsInline a:hover{color:#FFD700}
   #light{position:fixed;top:12px;right:calc(12px + var(--dockw,0px));background:rgba(255,255,255,.88);backdrop-filter:blur(6px);border-radius:10px;padding:9px 11px;width:250px;box-shadow:0 2px 12px rgba(0,0,0,.12);font-size:12px}
   #light .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px}
   #light button{font:inherit;font-size:11.5px;border:1px solid #c5ced5;background:#fff;border-radius:6px;padding:3px 7px;cursor:pointer}
@@ -41,13 +41,16 @@
   #modeBtns button[data-fm=RTL].on{background:#b8860b;border-color:#b8860b} #modeBtns button[data-fm=AUTO].on,#modeBtns button[data-fm=TAKEOFF].on{background:#0b6e8a;border-color:#0b6e8a}
   #simhud .row{display:flex;gap:10px;align-items:flex-start} #adi{flex:none;width:110px;height:110px}
   #simmap canvas[hidden]{display:none} #simmap{max-height:calc(100vh - 60px);overflow:auto}
-  #simmap .tabs{display:flex;gap:2px;margin-bottom:6px;border-bottom:1px solid #d5dce1;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none} #simmap .tabs::-webkit-scrollbar{display:none} #simmap .tab{border:none!important;border-radius:6px 6px 0 0!important;background:none!important;color:#56636c;padding:4px 8px!important;white-space:nowrap;flex-shrink:0;font-size:11.5px}
-  #simmap .tab.on{background:#0b6e8a!important;color:#fff} #simmap .pane{margin-top:4px}
-  #simmap .scroll{max-height:min(300px,40vh);overflow:auto;border:1px solid #e1e6ea;border-radius:6px}
-  #paramList{border-collapse:collapse;width:100%;font-size:11.5px} #paramList td{border-bottom:1px solid #eef1f3;padding:4px 5px;vertical-align:top} #paramList tr.grp td{background:#eef4f7;font-weight:700;color:#0b6e8a}
-  #paramList tr.chg td:first-child{border-left:3px solid #ffb02e} #paramList .pd{color:#56636c} #paramList .old{color:#8a969e;font-size:10px} #paramList label.bit{display:block;white-space:nowrap} #paramList select{max-width:170px}
-  #checkList .chk{display:flex;gap:7px;padding:6px 8px;border-bottom:1px solid #eef1f3;line-height:1.4} #checkList .chk.fail{background:#fff1ef} #checkList .chk.warn{background:#fffaea}
-  #easaInfo{color:#3b464e;flex-basis:100%}
+  /* ── 3D Hyperrealism planner theme ── */
+  #simmap .tabs{display:flex;gap:2px;margin-bottom:6px;border-bottom:1px solid rgba(245,158,11,.18);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none} #simmap .tabs::-webkit-scrollbar{display:none} #simmap .tab{border:none!important;border-radius:6px 6px 0 0!important;background:none!important;color:#8a99a8;padding:4px 8px!important;white-space:nowrap;flex-shrink:0;font-size:11.5px;transition:background .2s,color .2s,box-shadow .2s}
+  #simmap .tab:hover{color:#F59E0B;background:rgba(245,158,11,.08)!important}
+  #simmap .tab.on{background:linear-gradient(135deg,#F59E0B,#EA580C)!important;color:#fff;box-shadow:0 2px 8px rgba(245,158,11,.35),inset 0 1px 0 rgba(255,255,255,.15)} #simmap .pane{margin-top:4px}
+  #simmap .scroll{max-height:min(300px,40vh);overflow:auto;border:1px solid rgba(245,158,11,.12);border-radius:6px;background:rgba(0,20,40,.35)}
+  #paramList{border-collapse:collapse;width:100%;font-size:11.5px;color:#c5d0da} #paramList td{border-bottom:1px solid rgba(245,158,11,.08);padding:4px 5px;vertical-align:top} #paramList tr.grp td{background:rgba(245,158,11,.1);font-weight:700;color:#F59E0B}
+  #paramList tr.chg td:first-child{border-left:3px solid #EA580C} #paramList .pd{color:#7a8a98} #paramList .old{color:#5a6a78;font-size:10px} #paramList label.bit{display:block;white-space:nowrap;color:#b0bcc8} #paramList select{max-width:170px;background:#0A1628;color:#c5d0da;border:1px solid rgba(245,158,11,.2);border-radius:4px}
+  #paramList input[type=number],#paramList input[type=text]{background:#0A1628;color:#c5d0da;border:1px solid rgba(245,158,11,.2);border-radius:4px;padding:2px 4px}
+  #checkList .chk{display:flex;gap:7px;padding:6px 8px;border-bottom:1px solid rgba(245,158,11,.08);line-height:1.4;color:#c5d0da} #checkList .chk.fail{background:rgba(234,88,12,.12)} #checkList .chk.warn{background:rgba(245,158,11,.1)}
+  #easaInfo{color:#9aaab8;flex-basis:100%}
   #pilotMark{position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid rgba(255,210,58,.85);border-radius:50%;pointer-events:none;z-index:3} #pilotMark.blocked{border-color:rgba(255,90,70,.9);border-style:dashed}
   #partLabels{position:fixed;inset:0;pointer-events:none;z-index:4} .plabel{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;background:rgba(15,20,24,.82);color:#fff;font-size:11.5px;padding:2px 7px 2px 2px;border-radius:10px;white-space:nowrap;margin:-10px 0 0 6px}
   .plabel b{display:inline-block;background:#ffd23a;color:#222;border-radius:50%;width:16px;height:16px;text-align:center;line-height:16px;margin-right:3px;font-size:10.5px}
@@ -77,22 +80,33 @@
   #instructorTab{position:fixed;left:370px;top:12px;z-index:5;font:12px system-ui;border:1px solid #c5ced5;background:#fff;border-radius:8px;padding:4px 9px;cursor:pointer}
   @media (max-width:760px){#instructor,#instructorTab{left:auto;right:8px;top:auto;bottom:220px}}
   #academyBtn{position:fixed;left:12px;top:12px;z-index:5;font:600 13px system-ui,sans-serif;background:#0b6e8a;color:#fff;border:none;border-radius:8px;padding:7px 12px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
-  #simmap{position:fixed;right:12px;bottom:34px;background:rgba(255,255,255,.93);border-radius:10px;padding:8px;box-shadow:0 2px 12px rgba(0,0,0,.18);font-size:12px;width:min(var(--mw,560px),calc(100vw - 24px))}
-  #simmap.dock{top:0;right:0;bottom:0;border-radius:0;width:min(var(--dw,440px),100vw);max-height:none!important;box-shadow:-2px 0 12px rgba(0,0,0,.2);background:rgba(255,255,255,.97);padding-left:12px}
+  #simmap{position:fixed;right:12px;bottom:34px;background:linear-gradient(165deg,rgba(10,22,40,.96),rgba(0,31,63,.94));border-radius:10px;padding:8px;box-shadow:0 4px 24px rgba(0,0,0,.45),0 1px 0 rgba(245,158,11,.08) inset;font-size:12px;width:min(var(--mw,560px),calc(100vw - 24px));color:#c5d0da;border:1px solid rgba(245,158,11,.1)}
+  #simmap.dock{top:0;right:0;bottom:0;border-radius:0;width:min(var(--dw,440px),100vw);max-height:none!important;box-shadow:-4px 0 20px rgba(0,0,0,.5);background:linear-gradient(165deg,rgba(10,22,40,.98),rgba(0,31,63,.96));padding-left:12px}
   #mapwrap{height:var(--mh,300px);max-height:62vh;position:relative}
-  #mapGrip{position:absolute;z-index:2;left:0;top:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,#0b6e8a 0 45%,transparent 45%);border-top-left-radius:10px;opacity:.7}
-  #mapGrip:hover{opacity:1} #simmap.dock #mapGrip{width:8px;height:100%;cursor:ew-resize;background:linear-gradient(90deg,#0b6e8a66,transparent);border-radius:0}
-  #simmap .mbar{display:flex;gap:8px;align-items:center;margin-bottom:5px} #simmap .mbar span{flex:1;color:#56636c}
+  #mapGrip{position:absolute;z-index:2;left:0;top:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,#F59E0B 0 45%,transparent 45%);border-top-left-radius:10px;opacity:.6}
+  #mapGrip:hover{opacity:1} #simmap.dock #mapGrip{width:8px;height:100%;cursor:ew-resize;background:linear-gradient(90deg,rgba(245,158,11,.4),transparent);border-radius:0}
+  #simmap .mbar{display:flex;gap:8px;align-items:center;margin-bottom:5px} #simmap .mbar span{flex:1;color:#7a8a98} #simmap .mbar b{color:#e8eef2}
   #simmap canvas{display:block;width:100%;height:100%;border-radius:6px;cursor:crosshair;touch-action:none}
-  #simmap .mrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px;font-size:11.5px}
-  #simmap input[type=number]{width:52px;font:inherit} #simmap select{font:inherit}
-  #simmap button{font:inherit;border:1px solid #c5ced5;background:#fff;border-radius:6px;padding:3px 8px;cursor:pointer}
-  #simmap button.primary{background:#0b6e8a;color:#fff;border-color:#0b6e8a} #simmap button.on{background:#ffd23a;border-color:#d6a900}
-  #simmap button:disabled{opacity:.45;cursor:default}
-  .tutBtn{margin-top:6px;background:#eef6f9!important;border-color:#0b6e8a!important;color:#0b6e8a;font-size:11.5px}
-  .paramSection{margin-top:8px;border:1px solid #d0d7dd;border-radius:6px;padding:4px 8px}
-  .paramSection summary{cursor:pointer;font-weight:600;font-size:12px;color:#3a4a55}
+  #simmap .mrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px;font-size:11.5px;color:#a0b0c0}
+  #simmap input[type=number]{width:52px;font:inherit;background:#0A1628;color:#c5d0da;border:1px solid rgba(245,158,11,.2);border-radius:4px;padding:2px 4px} #simmap select{font:inherit;background:#0A1628;color:#c5d0da;border:1px solid rgba(245,158,11,.2);border-radius:4px;padding:2px 4px}
+  #simmap button{font:inherit;border:1px solid rgba(192,192,192,.2);background:rgba(10,22,40,.7);color:#c5d0da;border-radius:6px;padding:3px 8px;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}
+  #simmap button:hover:not(:disabled){background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.3)}
+  #simmap button:focus-visible{outline:2px solid #F59E0B;outline-offset:2px}
+  #simmap button.primary{background:linear-gradient(135deg,#EA580C,#F59E0B);color:#fff;border-color:#EA580C;box-shadow:0 2px 8px rgba(234,88,12,.3),inset 0 1px 0 rgba(255,255,255,.12)} #simmap button.on{background:#FFD700;border-color:#C0C0C0;color:#0A1628;box-shadow:0 2px 6px rgba(255,215,0,.25)}
+  #simmap button:disabled{opacity:.35;cursor:default}
+  .tutBtn{margin-top:6px;background:rgba(245,158,11,.08)!important;border-color:rgba(245,158,11,.3)!important;color:#F59E0B;font-size:11.5px;box-shadow:0 1px 4px rgba(245,158,11,.1)}
+  .tutBtn:hover{background:rgba(245,158,11,.18)!important;border-color:#F59E0B!important}
+  .paramSection{margin-top:8px;border:1px solid rgba(245,158,11,.12);border-radius:6px;padding:4px 8px;background:rgba(0,20,40,.3)}
+  .paramSection summary{cursor:pointer;font-weight:600;font-size:12px;color:#F59E0B}
   .paramSection[open] summary{margin-bottom:6px}
+  /* dark scrollbar for planner */
+  #simmap ::-webkit-scrollbar{width:6px;height:6px} #simmap ::-webkit-scrollbar-track{background:rgba(0,20,40,.3);border-radius:3px} #simmap ::-webkit-scrollbar-thumb{background:rgba(245,158,11,.25);border-radius:3px} #simmap ::-webkit-scrollbar-thumb:hover{background:rgba(245,158,11,.4)}
+  #simmap{scrollbar-color:rgba(245,158,11,.25) rgba(0,20,40,.3)}
+  /* checkbox / label styling inside planner */
+  #simmap label{color:#a0b0c0}
+  #simmap input[type=checkbox]{accent-color:#F59E0B}
+  /* reduced motion: disable transitions */
+  @media (prefers-reduced-motion:reduce){#simmap *{transition:none!important;animation:none!important}}
   #pano{position:fixed;inset:0;background:#000;z-index:20}
   #pano .bar{position:absolute;top:0;left:0;right:0;display:flex;gap:10px;align-items:center;padding:8px 12px;background:rgba(0,0,0,.55);color:#fff;z-index:2;font-size:13px}
   #pano .bar a,#pano .bar button{color:#fff;font:inherit;background:none;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:3px 9px;cursor:pointer;text-decoration:none}
@@ -160,13 +174,13 @@
   </div>
   <div class="pane" data-pane="fence" hidden>
     <div class="mrow"><button data-tool="fence">Inclusion polygon</button><button data-tool="excl">Exclusion zone</button><button id="bExclNew">New exclusion zone</button><button id="bFenceAuto">Box around mission</button><button id="bFenceClear">Clear</button><button id="bFenceExport">Export fence</button></div>
-    <div class="mrow" style="color:#56636c">Green = stay inside, red = keep out, blue ring = FENCE_RADIUS. Dashed means FENCE_ENABLE = 0.</div>
+    <div class="mrow" style="color:#7a8a98">Green = stay inside, red = keep out, blue ring = FENCE_RADIUS. Dashed means FENCE_ENABLE = 0.</div>
     <details class="paramSection"><summary>Parameters</summary><div class="scroll paramHost"></div><div class="mrow"><button class="bParamReset2">Reset to defaults</button><button class="bParamExport2">Save .param</button></div></details>
     <div class="mrow"><button class="tutBtn" data-tutorial="fence">📖 Geofence tutorial</button></div>
   </div>
   <div class="pane" data-pane="rally" hidden>
     <div class="mrow"><button data-tool="rally">Add rally points</button> alt <input id="rallyAlt" type="number" value="30" min="5" max="500" step="5"> m (above home) <button id="bRallyClear">Clear</button><button id="bRallyExport">Export rally</button></div>
-    <div class="mrow" style="color:#56636c">On RTL the drone goes to the closest rally point, or home if home is closer (RALLY_INCL_HOME) or every rally point is beyond RALLY_LIMIT_KM.</div>
+    <div class="mrow" style="color:#7a8a98">On RTL the drone goes to the closest rally point, or home if home is closer (RALLY_INCL_HOME) or every rally point is beyond RALLY_LIMIT_KM.</div>
     <details class="paramSection"><summary>Parameters</summary><div class="scroll paramHost"></div><div class="mrow"><button class="bParamReset2">Reset to defaults</button><button class="bParamExport2">Save .param</button></div></details>
     <div class="mrow"><button class="tutBtn" data-tutorial="rally">📖 Rally & RTL tutorial</button></div>
   </div>
@@ -175,18 +189,18 @@
     <div class="scroll" id="checkList"></div>
   </div>
   <div class="pane" data-pane="scene">
-    <div id="sceneIntro" class="mrow" style="color:#56636c;font-size:12px;line-height:1.6">
-      <b style="color:#d0d4d8;font-size:13px">SkySense3D — Ljungbyhed ESTL</b><br>
+    <div id="sceneIntro" class="mrow" style="color:#8a99a8;font-size:12px;line-height:1.6">
+      <b style="color:#F59E0B;font-size:13px">SkySense3D — Ljungbyhed ESTL</b><br>
       A web-based drone simulator built from a 2025 laser scan of Ljungbyhed airfield (ESTL), Skåne.
       Fly a DJI M300 RTK drone, plan missions with waypoints and geofences, and learn
       EASA open-category regulations (EU 2019/947) — all in the browser.<br>
-      <span style="color:#8a929a">▸ <b>Fly the drone</b> — take off with T, fly with WASD/arrows, plan missions in the planner<br>
-      ▸ <b>Drone Academy</b> — guided tutorials on EASA categories, mission planning and ArduPilot parameters<br>
+      <span style="color:#7a8a98">▸ <b style="color:#EA580C">Fly the drone</b> — take off with T, fly with WASD/arrows, plan missions in the planner<br>
+      ▸ <b style="color:#EA580C">Drone Academy</b> — guided tutorials on EASA categories, mission planning and ArduPilot parameters<br>
       </span>
     </div>
   </div>
   <div class="pane" data-pane="light" hidden>
-    <div id="creditsInline" class="mrow" style="color:#56636c;font-size:11px;line-height:1.5;margin-top:12px">Elevation, roofs, trees &amp; ground: Laserdata Nedladdning, skog ©Lantmäteriet (CC BY 4.0), processed ·
+    <div id="creditsInline" class="mrow" style="color:#6a7a88;font-size:11px;line-height:1.5;margin-top:12px">Elevation, roofs, trees &amp; ground: Laserdata Nedladdning, skog ©Lantmäteriet (CC BY 4.0), processed ·
       Buildings &amp; roads © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) ·
       <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> · trees near the camera by <a href="https://www.eztree.dev" target="_blank" rel="noopener">EZ-Tree</a> (MIT) ·
       M300 RTK model (<a href="models/LICENSE-matrice_300_rtk.txt" target="_blank" rel="noopener">Apache 2.0</a>) ·
@@ -197,7 +211,7 @@
     <div class="mrow">Subcategory <select id="easaSub"></select> · VLOS guide <input id="vlos" type="number" value="500" min="50" max="2000" step="50"> m</div>
     <div class="mrow" id="easaInfo"></div>
     <div class="mrow"><label><input type="checkbox" id="ovBuf" checked> Show distance buffer on map</label><label><input type="checkbox" id="ovVlos" checked> Show VLOS ring</label></div>
-    <div class="mrow" style="color:#56636c">The buffer treats every building as a place where people may be. That is a simplification: in reality you check the actual area on the day.</div>
+    <div class="mrow" style="color:#7a8a98">The buffer treats every building as a place where people may be. That is a simplification: in reality you check the actual area on the day.</div>
   </div>
 </div>
 <div id="pano" hidden><div class="bar"><span id="panoTitle"></span><a id="panoLink" target="_blank" rel="noopener" hidden>Open full tour ↗</a><button id="panoClose">Close ✕</button></div></div>
@@ -379,7 +393,7 @@ sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; scene.add(sun, sun.targe
 const SUN_DIR = new THREE.Vector3(-0.5, 0.6, 0.55).normalize();
 const hemi = scene.children.find(o => o.isHemisphereLight);
 const moon = new THREE.DirectionalLight('#8fa6d8', 0); moon.position.set(-900, 1500, 700); scene.add(moon, moon.target);
-// atmosphere: sun disc, floating particles, low fog
+// atmosphere: sun disc
 const atmo = initAtmosphere({ THREE, renderer, scene, camera, sun, SUN_DIR });
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,255,255,.85)'); r.addColorStop(0.45, 'rgba(255,255,255,.18)'); r.addColorStop(1, 'rgba(255,255,255,0)');
