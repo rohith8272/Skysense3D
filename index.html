@@ -261,6 +261,16 @@
 </div>
 <div id="pano" hidden><div class="bar"><span id="panoTitle"></span><a id="panoLink" target="_blank" rel="noopener" hidden>Open full tour ↗</a><button id="panoClose">Close ✕</button></div></div>
 
+<script>
+// Failsafe: catch any module error and show it on the loading card
+window.addEventListener('error', function(e) {
+  var err = document.getElementById('err');
+  if (err && err.style.display !== 'block') { err.style.display = 'block'; err.textContent = e.message || 'Unknown error'; }
+  // If the landing page is still visible, transition to the loading card so the user sees the error
+  var lp = document.getElementById('landing');
+  if (lp && lp.style.display !== 'none') { lp.style.display = 'none'; document.getElementById('loading').hidden = false; }
+});
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -273,6 +283,13 @@ import { initInstructor } from './instructor.js';
 import { initGrass } from './grass.js';
 import { initPlaneSim } from './plane-sim.js';
 import { initAtmosphere } from './atmosphere.js';
+
+// ---- landing-page gate (attached early so a later init error cannot block it) ----
+document.getElementById('btnLaunch').addEventListener('click', () => {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('loading').hidden = false;
+  start();   // start() is hoisted — always available
+});
 
 // ---------------------------------------------------------------- frame
 // Local frame is SWEREF 99 TM: x = E - 390000, z = 6216250 - N (metres). The LiDAR grids cover
@@ -1141,12 +1158,6 @@ async function start() {
 window.__view = (x, z, dx, dy, dz) => { const y = world ? 0 : 0; controls.target.set(x, y, z); camera.position.set(x + dx, y + dy, z + dz); controls.update(); };
 window.__vr = () => vr; window.__sim = () => sim; window.__ez = () => ezTrees; window.__grass = () => grass; window.__academy = () => academy; window.__planeSim = () => planeSim; window.__atmo = () => atmo; window.__light = l => { Object.assign(light, l); applyLight(); };
 renderer.setAnimationLoop(frame);
-// landing page gate: start loading only when the user clicks Launch
-document.getElementById('btnLaunch').addEventListener('click', () => {
-  document.getElementById('landing').style.display = 'none';
-  document.getElementById('loading').hidden = false;
-  start();
-});
 
 </script>
 </body>
