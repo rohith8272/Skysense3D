@@ -55,31 +55,39 @@
   #partLabels{position:fixed;inset:0;pointer-events:none;z-index:4} .plabel{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;background:rgba(15,20,24,.82);color:#fff;font-size:11.5px;padding:2px 7px 2px 2px;border-radius:10px;white-space:nowrap;margin:-10px 0 0 6px}
   .plabel b{display:inline-block;background:#ffd23a;color:#222;border-radius:50%;width:16px;height:16px;text-align:center;line-height:16px;margin-right:3px;font-size:10.5px}
   .plabel::before{content:'';position:absolute;left:-6px;top:9px;width:6px;height:1px;background:#ffd23a}
-  #academy{position:fixed;left:12px;top:12px;width:350px;max-height:calc(100vh - 290px);display:flex;flex-direction:column;background:rgba(255,255,255,.96);border-radius:12px;box-shadow:0 2px 14px rgba(0,0,0,.2);font-size:13px;line-height:1.5;z-index:5;color:#1d2328}
-  #academy header{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #e1e6ea} #academy header b{flex:1;font-size:14px} #academy header button{font:inherit;border:1px solid #c5ced5;background:#fff;border-radius:6px;padding:1px 8px;cursor:pointer}
+  /* ── 3D Hyperrealism academy theme ── */
+  #academy{position:fixed;left:12px;top:12px;width:350px;max-height:calc(100vh - 290px);display:flex;flex-direction:column;background:linear-gradient(165deg,rgba(10,22,40,.97),rgba(0,31,63,.95));border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.45),0 1px 0 rgba(245,158,11,.08) inset;font-size:13px;line-height:1.5;z-index:5;color:#c5d0da;border:1px solid rgba(245,158,11,.1)}
+  #academy header{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(245,158,11,.15)} #academy header b{flex:1;font-size:14px;color:#e8eef2} #academy header button{font:inherit;border:1px solid rgba(192,192,192,.2);background:rgba(10,22,40,.7);color:#c5d0da;border-radius:6px;padding:1px 8px;cursor:pointer;transition:background .2s}
+  #academy header button:hover{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.3)}
   #academy .body{overflow:auto;padding:10px 14px 12px}
-  #academy h3{margin:2px 0 6px;font-size:15px} #academy h4{margin:10px 0 4px;font-size:13px}
-  #academy .lessons{list-style:none;margin:0;padding:0} #academy .lessons li{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer} #academy .lessons li:hover{background:#eef4f7}
-  #academy .lessons .num{flex:none;width:22px;height:22px;border-radius:50%;background:#e1e6ea;text-align:center;line-height:22px;font-size:11.5px;font-weight:700} #academy .lessons .done .num{background:#2f8f4e;color:#fff}
-  #academy .lessons small{display:block;color:#68757e}
-  #academy .task{border-left:3px solid #0b6e8a;background:#eef6f9;padding:6px 9px;border-radius:0 6px 6px 0;margin:8px 0} #academy .task.ok{border-color:#2f8f4e;background:#eaf7ee}
-  #academy .tip{background:#fff7e0;border-radius:6px;padding:6px 9px;margin:8px 0;font-size:12px} #academy .rule{background:#f0ecfa;border-radius:6px;padding:6px 9px;margin:8px 0;font-size:12px}
-  #academy .nav{display:flex;gap:6px;align-items:center;padding:8px 12px;border-top:1px solid #e1e6ea} #academy .nav span{flex:1;color:#68757e;font-size:12px}
-  #academy .nav button,#academy .body button{font:inherit;border:1px solid #c5ced5;background:#fff;border-radius:6px;padding:3px 10px;cursor:pointer} #academy button.primary{background:#0b6e8a;color:#fff;border-color:#0b6e8a} #academy button:disabled{opacity:.45;cursor:default}
-  #academy .quiz label{display:block;padding:4px 6px;border-radius:6px;cursor:pointer} #academy .quiz label:hover{background:#f2f5f7} #academy .quiz .right{background:#eaf7ee} #academy .quiz .wrong{background:#fff1ef}
-  #academy table{border-collapse:collapse;font-size:12px;width:100%} #academy td,#academy th{border-bottom:1px solid #e9edf0;padding:3px 4px;text-align:left;vertical-align:top}
-  #academy kbd{background:#eef1f3;border:1px solid #cfd6db;border-radius:4px;padding:0 4px;font-size:11.5px}
-  #academy .prog{height:4px;background:#e1e6ea} #academy .prog i{display:block;height:100%;background:#2f8f4e;transition:width .3s}
+  #academy h3{margin:2px 0 6px;font-size:15px;color:#F59E0B} #academy h4{margin:10px 0 4px;font-size:13px;color:#EA580C}
+  #academy .lessons{list-style:none;margin:0;padding:0} #academy .lessons li{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;transition:background .2s} #academy .lessons li:hover{background:rgba(245,158,11,.08)}
+  #academy .lessons .num{flex:none;width:22px;height:22px;border-radius:50%;background:rgba(245,158,11,.15);color:#F59E0B;text-align:center;line-height:22px;font-size:11.5px;font-weight:700} #academy .lessons .done .num{background:#2f8f4e;color:#fff}
+  #academy .lessons small{display:block;color:#7a8a98}
+  #academy .task{border-left:3px solid #F59E0B;background:rgba(245,158,11,.08);padding:6px 9px;border-radius:0 6px 6px 0;margin:8px 0;color:#c5d0da} #academy .task.ok{border-color:#2f8f4e;background:rgba(47,143,78,.12)}
+  #academy .tip{background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.12);border-radius:6px;padding:6px 9px;margin:8px 0;font-size:12px;color:#FFD700} #academy .rule{background:rgba(234,88,12,.08);border:1px solid rgba(234,88,12,.12);border-radius:6px;padding:6px 9px;margin:8px 0;font-size:12px;color:#EA580C}
+  #academy .nav{display:flex;gap:6px;align-items:center;padding:8px 12px;border-top:1px solid rgba(245,158,11,.12)} #academy .nav span{flex:1;color:#7a8a98;font-size:12px}
+  #academy .nav button,#academy .body button{font:inherit;border:1px solid rgba(192,192,192,.2);background:rgba(10,22,40,.7);color:#c5d0da;border-radius:6px;padding:3px 10px;cursor:pointer;transition:background .2s,border-color .2s} #academy .nav button:hover:not(:disabled),#academy .body button:hover:not(:disabled){background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.3)}
+  #academy button.primary{background:linear-gradient(135deg,#EA580C,#F59E0B);color:#fff;border-color:#EA580C;box-shadow:0 2px 8px rgba(234,88,12,.3),inset 0 1px 0 rgba(255,255,255,.12)} #academy button:disabled{opacity:.35;cursor:default}
+  #academy button:focus-visible{outline:2px solid #F59E0B;outline-offset:2px}
+  #academy .quiz label{display:block;padding:4px 6px;border-radius:6px;cursor:pointer;color:#c5d0da;transition:background .2s} #academy .quiz label:hover{background:rgba(245,158,11,.06)} #academy .quiz .right{background:rgba(47,143,78,.15)} #academy .quiz .wrong{background:rgba(234,88,12,.12)}
+  #academy table{border-collapse:collapse;font-size:12px;width:100%;color:#b0bcc8} #academy td,#academy th{border-bottom:1px solid rgba(245,158,11,.08);padding:3px 4px;text-align:left;vertical-align:top} #academy th{color:#F59E0B;font-weight:600}
+  #academy kbd{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);border-radius:4px;padding:0 4px;font-size:11.5px;color:#FFD700}
+  #academy .prog{height:4px;background:rgba(245,158,11,.12)} #academy .prog i{display:block;height:100%;background:linear-gradient(90deg,#EA580C,#2f8f4e);transition:width .3s}
+  #academy code{background:rgba(245,158,11,.08);border-radius:3px;padding:0 3px;color:#FFD700;font-size:12px}
+  #academy b{color:#e0e8ef} #academy a{color:#C0C0C0} #academy a:hover{color:#FFD700}
+  #academy ul,#academy ol{padding-left:18px} #academy li{margin-bottom:2px}
+  @media (prefers-reduced-motion:reduce){#academy *{transition:none!important;animation:none!important}}
   #instructor{position:fixed;left:370px;top:12px;width:170px;z-index:5;pointer-events:none}
   #instructor canvas{width:170px;height:220px;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
-  #instructor .bubble{position:relative;margin-top:2px;background:rgba(255,255,255,.96);border-radius:10px;padding:7px 9px;font-size:12px;line-height:1.4;color:#1d2328;box-shadow:0 2px 10px rgba(0,0,0,.18)}
-  #instructor .bubble::before{content:'';position:absolute;top:-6px;left:70px;border:6px solid transparent;border-top:0;border-bottom-color:rgba(255,255,255,.96)}
+  #instructor .bubble{position:relative;margin-top:2px;background:linear-gradient(165deg,rgba(10,22,40,.96),rgba(0,31,63,.94));border:1px solid rgba(245,158,11,.12);border-radius:10px;padding:7px 9px;font-size:12px;line-height:1.4;color:#c5d0da;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+  #instructor .bubble::before{content:'';position:absolute;top:-6px;left:70px;border:6px solid transparent;border-top:0;border-bottom-color:rgba(10,22,40,.96)}
   #instructor .ibar{display:flex;gap:3px;justify-content:center;margin-top:4px;pointer-events:auto}
-  #instructor .ibar button{font:13px system-ui;border:1px solid #c5ced5;background:rgba(255,255,255,.95);border-radius:6px;width:30px;height:24px;cursor:pointer;padding:0}
+  #instructor .ibar button{font:13px system-ui;border:1px solid rgba(192,192,192,.2);background:rgba(10,22,40,.85);color:#c5d0da;border-radius:6px;width:30px;height:24px;cursor:pointer;padding:0;transition:background .2s} #instructor .ibar button:hover{background:rgba(245,158,11,.15)}
   #instructor.nomodel canvas{display:none}
-  #instructorTab{position:fixed;left:370px;top:12px;z-index:5;font:12px system-ui;border:1px solid #c5ced5;background:#fff;border-radius:8px;padding:4px 9px;cursor:pointer}
+  #instructorTab{position:fixed;left:370px;top:12px;z-index:5;font:12px system-ui;border:1px solid rgba(192,192,192,.2);background:rgba(10,22,40,.9);color:#c5d0da;border-radius:8px;padding:4px 9px;cursor:pointer;transition:background .2s} #instructorTab:hover{background:rgba(245,158,11,.15)}
   @media (max-width:760px){#instructor,#instructorTab{left:auto;right:8px;top:auto;bottom:220px}}
-  #academyBtn{position:fixed;left:12px;top:12px;z-index:5;font:600 13px system-ui,sans-serif;background:#0b6e8a;color:#fff;border:none;border-radius:8px;padding:7px 12px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+  #academyBtn{position:fixed;left:12px;top:12px;z-index:5;font:600 13px system-ui,sans-serif;background:linear-gradient(135deg,#EA580C,#F59E0B);color:#fff;border:none;border-radius:8px;padding:7px 12px;cursor:pointer;box-shadow:0 3px 12px rgba(234,88,12,.3),inset 0 1px 0 rgba(255,255,255,.12);transition:box-shadow .2s} #academyBtn:hover{box-shadow:0 4px 16px rgba(234,88,12,.45),inset 0 1px 0 rgba(255,255,255,.15)}
   #simmap{position:fixed;right:12px;bottom:34px;background:linear-gradient(165deg,rgba(10,22,40,.96),rgba(0,31,63,.94));border-radius:10px;padding:8px;box-shadow:0 4px 24px rgba(0,0,0,.45),0 1px 0 rgba(245,158,11,.08) inset;font-size:12px;width:min(var(--mw,560px),calc(100vw - 24px));color:#c5d0da;border:1px solid rgba(245,158,11,.1)}
   #simmap.dock{top:0;right:0;bottom:0;border-radius:0;width:min(var(--dw,440px),100vw);max-height:none!important;box-shadow:-4px 0 20px rgba(0,0,0,.5);background:linear-gradient(165deg,rgba(10,22,40,.98),rgba(0,31,63,.96));padding-left:12px}
   #mapwrap{height:var(--mh,300px);max-height:62vh;position:relative}
@@ -112,14 +120,32 @@
   #pano .bar a,#pano .bar button{color:#fff;font:inherit;background:none;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:3px 9px;cursor:pointer;text-decoration:none}
   #pano .bar span{flex:1}
   #pano canvas{position:absolute;inset:0}
-  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#c4d6e4;z-index:10}
-  #loading .card{background:#fff;border-radius:12px;padding:20px 24px;width:min(440px,88vw);box-shadow:0 4px 24px rgba(0,0,0,.12)}
-  #loading h2{margin:0 0 10px;font-size:17px}
-  #loadBar{height:6px;background:#e1e6ea;border-radius:3px;margin:10px 0 6px;overflow:hidden}
-  #loadBar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#0b6e8a,#2f8f4e);border-radius:3px;transition:width .4s ease}
-  #loadStep{color:#56636c;font-size:12px;min-height:1.4em}
-  #log{margin:0;padding-left:18px;color:#3b464e;font-size:12.5px;display:none}
-  #err{color:#a3261b;margin-top:10px;font-size:12.5px;display:none}
+  /* ── landing page ── */
+  #landing{position:fixed;inset:0;z-index:30;background:linear-gradient(165deg,#0A1628 0%,#001F3F 40%,#0A1628 100%);display:flex;align-items:center;justify-content:center;overflow:auto}
+  #landing .wrap{max-width:680px;width:92%;padding:40px 0;text-align:center;color:#c5d0da}
+  #landing .logo{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:-.02em;color:#F59E0B;margin-bottom:4px;line-height:1.1}
+  #landing .logo span{color:#EA580C}
+  #landing .sub{font-size:clamp(13px,2vw,15px);color:#7a8a98;margin-bottom:32px}
+  #landing .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;text-align:left;margin-bottom:36px}
+  #landing .feat{background:rgba(0,20,40,.5);border:1px solid rgba(245,158,11,.1);border-radius:10px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.2)}
+  #landing .feat h3{font-size:14px;color:#F59E0B;margin:0 0 6px;font-weight:700}
+  #landing .feat p{font-size:12.5px;line-height:1.5;color:#8a99a8;margin:0}
+  #landing .launch{display:inline-block;font:700 16px system-ui,sans-serif;background:linear-gradient(135deg,#EA580C,#F59E0B);color:#fff;border:none;border-radius:10px;padding:14px 40px;cursor:pointer;box-shadow:0 4px 20px rgba(234,88,12,.35),inset 0 1px 0 rgba(255,255,255,.15);transition:box-shadow .3s,transform .2s;letter-spacing:.01em}
+  #landing .launch:hover{box-shadow:0 6px 28px rgba(234,88,12,.5),inset 0 1px 0 rgba(255,255,255,.2);transform:translateY(-1px)}
+  #landing .launch:focus-visible{outline:2px solid #FFD700;outline-offset:3px}
+  #landing .foot{margin-top:28px;font-size:11px;color:#5a6a78;line-height:1.6}
+  #landing .foot a{color:#C0C0C0} #landing .foot a:hover{color:#FFD700}
+  #landing .badge{display:inline-block;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.15);border-radius:6px;padding:2px 8px;font-size:11px;color:#F59E0B;margin-bottom:16px}
+  @media (prefers-reduced-motion:reduce){#landing *{transition:none!important;animation:none!important}}
+  /* ── loading card (dark theme) ── */
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0A1628;z-index:10}
+  #loading .card{background:linear-gradient(165deg,rgba(0,31,63,.95),rgba(10,22,40,.98));border:1px solid rgba(245,158,11,.1);border-radius:12px;padding:20px 24px;width:min(440px,88vw);box-shadow:0 4px 24px rgba(0,0,0,.35);color:#c5d0da}
+  #loading h2{margin:0 0 10px;font-size:17px;color:#F59E0B}
+  #loadBar{height:6px;background:rgba(245,158,11,.1);border-radius:3px;margin:10px 0 6px;overflow:hidden}
+  #loadBar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#EA580C,#F59E0B);border-radius:3px;transition:width .4s ease}
+  #loadStep{color:#7a8a98;font-size:12px;min-height:1.4em}
+  #log{margin:0;padding-left:18px;color:#8a99a8;font-size:12.5px;display:none}
+  #err{color:#EA580C;margin-top:10px;font-size:12.5px;display:none}
 </style>
 <script type="importmap">
 {"imports":{
@@ -129,8 +155,27 @@
 </script>
 </head>
 <body>
-<div id="loading"><div class="card">
-  <h2>Loading Ljungbyhed…</h2>
+<div id="landing">
+  <div class="wrap">
+    <div class="badge">EASA Open Category · ArduPilot · Three.js</div>
+    <div class="logo">Sky<span>Sense</span>3D</div>
+    <div class="sub">Drone flight simulator · Ljungbyhed ESTL airfield</div>
+    <div class="features">
+      <div class="feat"><h3>3D Digital Twin</h3><p>Terrain, buildings, roads and trees come from a 2025 laser scan of Ljungbyhed airfield (ESTL), Skåne.</p></div>
+      <div class="feat"><h3>Mission Planner</h3><p>Add waypoints. Set altitudes and speeds. Draw geofence polygons and add rally points. Export plans as Mission Planner files.</p></div>
+      <div class="feat"><h3>Drone Academy</h3><p>Eight lessons cover EASA open-category rules, ArduPilot flight modes and mission parameters. Each lesson has tasks and quizzes.</p></div>
+      <div class="feat"><h3>Fly the M300 RTK</h3><p>Fly a DJI M300 RTK with ArduPilot flight modes: LOITER, ALT HOLD, RTL and AUTO. Read attitude, altitude and speed on the HUD.</p></div>
+    </div>
+    <button class="launch" id="btnLaunch">Launch Simulator</button>
+    <div class="foot">
+      Elevation, roofs, trees and ground: Laserdata Nedladdning, skog ©Lantmäteriet (CC BY 4.0) ·
+      Buildings and roads © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) ·
+      <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> r187
+    </div>
+  </div>
+</div>
+<div id="loading" hidden><div class="card">
+  <h2>Loading Ljungbyhed …</h2>
   <div id="loadBar"><i></i></div>
   <div id="loadStep">Initialising…</div>
   <ol id="log"></ol>
@@ -155,9 +200,9 @@
 </div>
 <div id="simhud" hidden>
   <div class="row"><canvas id="adi" width="110" height="110" title="Attitude indicator: roll and pitch, heading below"></canvas><div><div id="simdata"></div><div id="simmsg"></div></div></div>
-  <div id="modeBtns" title="Flight modes"><button data-fm="TAKEOFF" title="Arm and take off (T)">TAKEOFF</button><button data-fm="ALT_HOLD" title="Holds height only; the drone drifts">ALT HOLD</button><button data-fm="LOITER" title="Holds position and height">LOITER</button><button data-fm="RTL" title="Return to launch (H)">RTL</button><button data-fm="AUTO" title="Fly the planned mission (G)">AUTO</button></div>
-  <details><summary>Keys</summary>W/S forward/back · A/D left/right · ↑/↓ climb/descend · ←/→ or Q/E yaw · hold Shift for fast<br>
-  T arm &amp; take off · L LAND · H RTL · G AUTO mission · Space hold/pause<br>M map &amp; planner · C camera (chase, pilot, gimbal, top, orbit) · B marker in pilot view · Z/X gimbal tilt · P or Esc exit</details>
+  <div id="modeBtns" title="Flight modes"><button data-fm="TAKEOFF" title="Arm motors and take off (T)">TAKEOFF</button><button data-fm="ALT_HOLD" title="Holds altitude only. The drone drifts.">ALT HOLD</button><button data-fm="LOITER" title="Holds position and altitude">LOITER</button><button data-fm="RTL" title="Return to launch point (H)">RTL</button><button data-fm="AUTO" title="Fly the planned mission (G)">AUTO</button></div>
+  <details><summary>Keys</summary>W/S forward/back · A/D left/right · ↑/↓ climb/descend · ←/→ or Q/E yaw · Hold Shift for fast mode<br>
+  T arm and take off · L land · H RTL · G start AUTO mission · Space hold or resume<br>M open planner · C change camera · B toggle pilot marker · Z/X tilt gimbal · P or Esc exit</details>
 </div>
 <div id="partLabels" hidden></div>
 <div id="academy" hidden></div>
@@ -174,13 +219,13 @@
   </div>
   <div class="pane" data-pane="fence" hidden>
     <div class="mrow"><button data-tool="fence">Inclusion polygon</button><button data-tool="excl">Exclusion zone</button><button id="bExclNew">New exclusion zone</button><button id="bFenceAuto">Box around mission</button><button id="bFenceClear">Clear</button><button id="bFenceExport">Export fence</button></div>
-    <div class="mrow" style="color:#7a8a98">Green = stay inside, red = keep out, blue ring = FENCE_RADIUS. Dashed means FENCE_ENABLE = 0.</div>
+    <div class="mrow" style="color:#7a8a98">Green = inclusion area. Red = exclusion zone. Blue ring = FENCE_RADIUS. Dashed line = fence is off (FENCE_ENABLE = 0).</div>
     <details class="paramSection"><summary>Parameters</summary><div class="scroll paramHost"></div><div class="mrow"><button class="bParamReset2">Reset to defaults</button><button class="bParamExport2">Save .param</button></div></details>
     <div class="mrow"><button class="tutBtn" data-tutorial="fence">📖 Geofence tutorial</button></div>
   </div>
   <div class="pane" data-pane="rally" hidden>
     <div class="mrow"><button data-tool="rally">Add rally points</button> alt <input id="rallyAlt" type="number" value="30" min="5" max="500" step="5"> m (above home) <button id="bRallyClear">Clear</button><button id="bRallyExport">Export rally</button></div>
-    <div class="mrow" style="color:#7a8a98">On RTL the drone goes to the closest rally point, or home if home is closer (RALLY_INCL_HOME) or every rally point is beyond RALLY_LIMIT_KM.</div>
+    <div class="mrow" style="color:#7a8a98">On RTL the drone flies to the nearest rally point. If home is nearer (RALLY_INCL_HOME = 1), the drone goes home. If all rally points are beyond RALLY_LIMIT_KM, the drone goes home.</div>
     <details class="paramSection"><summary>Parameters</summary><div class="scroll paramHost"></div><div class="mrow"><button class="bParamReset2">Reset to defaults</button><button class="bParamExport2">Save .param</button></div></details>
     <div class="mrow"><button class="tutBtn" data-tutorial="rally">📖 Rally & RTL tutorial</button></div>
   </div>
@@ -191,11 +236,11 @@
   <div class="pane" data-pane="scene">
     <div id="sceneIntro" class="mrow" style="color:#8a99a8;font-size:12px;line-height:1.6">
       <b style="color:#F59E0B;font-size:13px">SkySense3D — Ljungbyhed ESTL</b><br>
-      A web-based drone simulator built from a 2025 laser scan of Ljungbyhed airfield (ESTL), Skåne.
-      Fly a DJI M300 RTK drone, plan missions with waypoints and geofences, and learn
-      EASA open-category regulations (EU 2019/947) — all in the browser.<br>
-      <span style="color:#7a8a98">▸ <b style="color:#EA580C">Fly the drone</b> — take off with T, fly with WASD/arrows, plan missions in the planner<br>
-      ▸ <b style="color:#EA580C">Drone Academy</b> — guided tutorials on EASA categories, mission planning and ArduPilot parameters<br>
+      A drone simulator built from a 2025 laser scan of Ljungbyhed airfield (ESTL), Skåne.
+      Fly a DJI M300 RTK. Plan missions with waypoints and geofences. Study
+      EASA open-category rules (EU 2019/947).<br>
+      <span style="color:#7a8a98">▸ <b style="color:#EA580C">Fly the drone</b> — Press T to take off. Use WASD or arrows to fly. Plan missions in the planner.<br>
+      ▸ <b style="color:#EA580C">Drone Academy</b> — Step-by-step tutorials on EASA categories, mission planning and ArduPilot parameters.<br>
       </span>
     </div>
   </div>
@@ -211,7 +256,7 @@
     <div class="mrow">Subcategory <select id="easaSub"></select> · VLOS guide <input id="vlos" type="number" value="500" min="50" max="2000" step="50"> m</div>
     <div class="mrow" id="easaInfo"></div>
     <div class="mrow"><label><input type="checkbox" id="ovBuf" checked> Show distance buffer on map</label><label><input type="checkbox" id="ovVlos" checked> Show VLOS ring</label></div>
-    <div class="mrow" style="color:#7a8a98">The buffer treats every building as a place where people may be. That is a simplification: in reality you check the actual area on the day.</div>
+    <div class="mrow" style="color:#7a8a98">The buffer uses each building as a place where people can be. This is a simplification. Before a real flight, check the actual area on the day.</div>
   </div>
 </div>
 <div id="pano" hidden><div class="bar"><span id="panoTitle"></span><a id="panoLink" target="_blank" rel="noopener" hidden>Open full tour ↗</a><button id="panoClose">Close ✕</button></div></div>
@@ -1066,12 +1111,12 @@ function keepAboveGround() {
 }
 async function start() {
   try {
-    log('Loading laser-scan terrain, roofs and trees…', 5);
+    log('Loading terrain, roofs and trees from laser scan …', 5);
     const [L, osm] = await Promise.all([loadLidar(), loadOSM()]);
     log(osm ? `OpenStreetMap: ${osm.elements.length.toLocaleString()} features` : 'OpenStreetMap unavailable; using laser-scan buildings only', 40);
-    log('Building scene…', 50); await new Promise(r => setTimeout(r, 30));
+    log('Building scene …', 50); await new Promise(r => setTimeout(r, 30));
     build(L, osm); applyLight(); loadPanos();
-    log('Initialising drone simulation…', 70);
+    log('Starting drone simulation …', 70);
     sim = initSim({ THREE, camera, controls, scene, world, toLocal, mapImage: L.tex.image, W, H });
     let instructor = null; try { instructor = initInstructor(THREE); } catch (e) { console.warn('Instructor unavailable', e); }
     academy = initAcademy({ sim, instructor, enterSim: () => setMode('sim'), exitSim: () => setMode('orbit') });
@@ -1082,8 +1127,8 @@ async function start() {
     });
     try { planeSim = initPlaneSim({ THREE, camera, controls, scene, world }); } catch (e) { console.warn('Plane sim unavailable', e); }
     if (new URLSearchParams(location.search).has('academy')) setMode('academy');
-    try { log('Growing detailed trees (EZ-Tree)…', 85); ezTrees = initEzTrees({ THREE, scene, groups: world.treeGroups, gy: world.gy }); } catch (e) { console.warn('EZ-Tree failed, keeping simple trees', e); }
-    try { log('Planting grass…', 90); grass = initGrass({ THREE, scene, gy: world.gy, nd: world.nd, NX: world.NX, NZ: world.NZ, W, H, rw: world.rw, buildings: world.buildings, roads: world.roads }); } catch (e) { console.warn('Grass unavailable', e); }
+    try { log('Adding detailed trees …', 85); ezTrees = initEzTrees({ THREE, scene, groups: world.treeGroups, gy: world.gy }); } catch (e) { console.warn('EZ-Tree failed, keeping simple trees', e); }
+    try { log('Adding grass …', 90); grass = initGrass({ THREE, scene, gy: world.gy, nd: world.nd, NX: world.NX, NZ: world.NZ, W, H, rw: world.rw, buildings: world.buildings, roads: world.roads }); } catch (e) { console.warn('Grass unavailable', e); }
     try { vr = initVR({ THREE, renderer, camera, scene, sim, enterSim: () => { if (!sim.active) setMode('sim'); }, quality: vrQuality }); } catch (e) { console.warn('VR unavailable', e); }
     log('Ready', 100);
     $('#loading').style.display = 'none';
@@ -1095,7 +1140,14 @@ async function start() {
 }
 window.__view = (x, z, dx, dy, dz) => { const y = world ? 0 : 0; controls.target.set(x, y, z); camera.position.set(x + dx, y + dy, z + dz); controls.update(); };
 window.__vr = () => vr; window.__sim = () => sim; window.__ez = () => ezTrees; window.__grass = () => grass; window.__academy = () => academy; window.__planeSim = () => planeSim; window.__atmo = () => atmo; window.__light = l => { Object.assign(light, l); applyLight(); };
-renderer.setAnimationLoop(frame); start(); // setAnimationLoop also drives the headset in VR
+renderer.setAnimationLoop(frame);
+// landing page gate: start loading only when the user clicks Launch
+document.getElementById('btnLaunch').addEventListener('click', () => {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('loading').hidden = false;
+  start();
+});
+
 </script>
 </body>
 </html>
