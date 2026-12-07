@@ -200,6 +200,94 @@ export function initSim(ctx) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex('R' + (i + 1), '#7b2cbf'), depthTest: false, transparent: true, sizeAttenuation: false })); s.position.set(r.x, y, r.z); s.scale.setScalar(0.034); s.renderOrder = 6; rallyGroup.add(s);
     });
   }
+  // ---- payload box (droppable cargo under the drone)
+  const payloadSize = { x: 0.18, y: 0.12, z: 0.18 };
+  const payloadGeo = new THREE.BoxGeometry(payloadSize.x, payloadSize.y, payloadSize.z);
+  const payloadMat = new THREE.MeshStandardMaterial({ color: '#c97a2e', roughness: 0.7, metalness: 0.1 });
+  const payloadMesh = new THREE.Mesh(payloadGeo, payloadMat);
+  payloadMesh.castShadow = true;
+  // strap bands on the box
+  const bandMat = new THREE.MeshStandardMaterial({ color: '#3a3a3a', roughness: 0.5 });
+  const bandH = new THREE.Mesh(new THREE.BoxGeometry(payloadSize.x + 0.005, 0.015, payloadSize.z + 0.005), bandMat);
+  const bandV = new THREE.Mesh(new THREE.BoxGeometry(payloadSize.x + 0.005, payloadSize.y + 0.005, 0.015), bandMat);
+  payloadMesh.add(bandH, bandV);
+  payloadMesh.position.set(0, -bottom() - payloadSize.y / 2 - 0.02, 0); // hang below the drone
+  drone.add(payloadMesh);
+  const payload = {
+    attached: true, dropping: false, landed: false,
+    pos: new V3(), vel: new V3(), rot: new V3(),
+    mesh: payloadMesh,
+  };
+  function dropPayload() {
+    if (!S.armed || !payload.attached) return;
+    payload.attached = false; payload.dropping = true; payload.landed = false;
+    // detach: get world position from drone, add mesh to scene
+    drone.updateMatrixWorld(true);
+    payloadMesh.getWorldPosition(payload.pos);
+    drone.remove(payloadMesh);
+    payloadMesh.scale.setScalar(1);
+    payloadMesh.position.copy(payload.pos);
+    scene.add(payloadMesh);
+    // inherit drone velocity
+    payload.vel.copy(S.vel);
+    payload.rot.set((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 2);
+    say('Payload released!', 3); emit('payload_drop', { x: payload.pos.x, z: payload.pos.z, alt: payload.pos.y });
+    updatePayloadUI();
+  }
+  function resetPayload() {
+    payload.attached = true; payload.dropping = false; payload.landed = false;
+    scene.remove(payloadMesh);
+    payloadMesh.scale.setScalar(1);
+    payloadMesh.position.set(0, -bottom() - payloadSize.y / 2 - 0.02, 0);
+    payloadMesh.rotation.set(0, 0, 0);
+    drone.add(payloadMesh);
+    updatePayloadUI();
+  }
+  function stepPayload(dt) {
+    if (!payload.dropping) return;
+    // gravity + light air drag
+    payload.vel.y -= 9.81 * dt;
+    payload.vel.x *= 1 - 0.5 * dt;
+    payload.vel.z *= 1 - 0.5 * dt;
+    payload.pos.addScaledVector(payload.vel, dt);
+    // tumble
+    payloadMesh.rotation.x += payload.rot.x * dt;
+    payloadMesh.rotation.z += payload.rot.z * dt;
+    // terrain collision
+    const gnd = surface(payload.pos.x, payload.pos.z) + payloadSize.y / 2;
+    if (payload.pos.y <= gnd) {
+      payload.pos.y = gnd;
+      payload.vel.set(0, 0, 0);
+      payload.rot.set(0, 0, 0);
+      payload.dropping = false;
+      payload.landed = true;
+      // settle flat
+      payloadMesh.rotation.x = 0;
+      payloadMesh.rotation.z = 0;
+      const pAgl = payload.pos.y - world.gy(payload.pos.x, payload.pos.z);
+      say(`Payload on the ground${pAgl > 0.5 ? ` (${pAgl.toFixed(1)} m above ground)` : ''}.`, 4);
+      emit('payload_landed', { x: payload.pos.x, z: payload.pos.z });
+      updatePayloadUI();
+    }
+    payloadMesh.position.copy(payload.pos);
+    // keep inside terrain bounds
+    const mX = W / 2 - 5, mZ = H / 2 - 5;
+    if (Math.abs(payload.pos.x) > mX || Math.abs(payload.pos.z) > mZ) {
+      payload.pos.x = THREE.MathUtils.clamp(payload.pos.x, -mX, mX);
+      payload.pos.z = THREE.MathUtils.clamp(payload.pos.z, -mZ, mZ);
+      payload.vel.set(0, 0, 0);
+    }
+  }
+  function updatePayloadUI() {
+    const btn = document.getElementById('btnDrop'), st = document.getElementById('payloadStatus');
+    if (!btn) return;
+    btn.disabled = !S.armed || !payload.attached;
+    st.textContent = payload.attached ? 'Payload: attached' : payload.dropping ? 'Payload: falling...' : 'Payload: delivered';
+    st.style.color = payload.attached ? '#7a8a98' : payload.landed ? '#2f8f4e' : '#F59E0B';
+  }
+  const btnDrop = document.getElementById('btnDrop');
+  if (btnDrop) btnDrop.onclick = () => { dropPayload(); btnDrop.blur(); };
+
   // attitude axes (roll red / pitch green / yaw blue) for the attitude lesson
   const axes = new THREE.Group(); axes.visible = false; drone.add(axes);
   for (const [dir, col, name] of [[[0, 0, 1], '#ff3b30', 'Roll axis'], [[-1, 0, 0], '#34c759', 'Pitch axis'], [[0, 1, 0], '#0a84ff', 'Yaw axis']]) {
@@ -285,6 +373,7 @@ export function initSim(ctx) {
     S.pos.set(S.home.x, S.home.y + bottom(), S.home.z); S.vel.set(0, 0, 0); S.acc.set(0, 0, 0); S.tilt.set(0, 1, 0);
     S.armed = false; S.mode = 'DISARMED'; S.mission = false; S.paused = false; S.crashT = 0; S.breach = 0;
     const { u } = world.rw; S.yaw = Math.atan2(u[0], u[1]); updateButtons();
+    resetPayload();
   }
   function takeoff() {
     if (S.mode === 'CRASHED') return;
@@ -338,7 +427,7 @@ export function initSim(ctx) {
     const k = e.key.toLowerCase(); keys[k] = down; if (!down) return;
     if (MOVE.includes(k) || k === ' ') e.preventDefault();
     if (e.repeat) return;
-    if (k === 't') takeoff(); else if (k === 'l') land(); else if (k === 'h') rth(); else if (k === 'm') toggleMap(); else if (k === 'c') cycleCam(); else if (k === 'b') { S.mark = !S.mark; say(`Drone marker ${S.mark ? 'on' : 'off'}`, 2); } else if (k === 'g') startMission();
+    if (k === 't') takeoff(); else if (k === 'l') land(); else if (k === 'h') rth(); else if (k === 'r') dropPayload(); else if (k === 'm') toggleMap(); else if (k === 'c') cycleCam(); else if (k === 'b') { S.mark = !S.mark; say(`Drone marker ${S.mark ? 'on' : 'off'}`, 2); } else if (k === 'g') startMission();
     else if (k === ' ') holdOrResume();
     else if (MOVE.includes(k)) takeOver();
   }
@@ -455,6 +544,7 @@ export function initSim(ctx) {
     _d.y = 1; _d.normalize(); S.tilt.lerp(_d, 1 - Math.exp(-dt * 8)).normalize();
     _qy.setFromAxisAngle(_up, S.yaw); _q.setFromUnitVectors(_up, S.tilt);
     drone.position.copy(S.pos); drone.quaternion.copy(_q).multiply(_qy);
+    stepPayload(dt);
   }
   // EASA horizontal buffer required at a given height (proxy: buildings stand for areas with people)
   function needBuf(h) { const s = S.easa.sub; return s === 'A3' ? 150 : s === 'A2' ? Math.max(30, h) : 0; }
@@ -530,6 +620,7 @@ export function initSim(ctx) {
       (pv ? `<br>Pilot view: <b>${pv.dist.toFixed(0)}</b> m away, ~<b>${pv.px < 1 ? '<1' : pv.px.toFixed(0)}</b> px wide \u00b7 ${pv.aspect}` : '') + (warn.length ? `<div class="warn">⚠ ${warn.join('<br>⚠ ')}</div>` : '');
     $('#simmsg').textContent = S.msgT > 0 ? S.msg : '';
     drawADI(at.roll, at.pitch, at.hdg);
+    updatePayloadUI();
   }
   function pilotInfo() {
     const e = eyePos(), dist = e.distanceTo(S.pos), px = 0.81 / Math.max(dist, 0.1) / (2 * Math.tan(camera.fov * rad / 2)) * innerHeight;
@@ -890,13 +981,14 @@ export function initSim(ctx) {
     setVR(on) { S.vr = on; if (on) setCam('pilot'); else setCam('chase'); }, toggleMap, say, takeoff, land, rth, startMission, demoMission() { demoMission(); changed(); }, changed,
     resetAll() { for (const p of PARAMS) P[p.n] = p.def; S.fence = { incl: [], excl: [] }; S.rally = []; demoMission(); S.battery = 100; resetToHome(); changed(); },
     start() {
-      if (S.active) return; S.active = true; drone.scale.setScalar(1); resetToHome();
+      if (S.active) return; S.active = true; drone.scale.setScalar(1); resetToHome(); resetPayload();
       groupOps.visible = true; $('#simhud').hidden = false; toggleMap(true); view.s = 2.2; view.cx = S.home.x; view.cz = S.home.z; setTab(tab); changed(); setCam('chase');
       say('On the pad at home, disarmed. T takes off, G flies the mission, M shows the map.', 6);
     },
     stop() {
       if (!S.active) return; S.active = false; showParts(false); axes.visible = false; drone.scale.setScalar(3); drone.rotation.set(0, 0, 0); camera.up.set(0, 1, 0); camera.fov = 50; camera.updateProjectionMatrix();
       groupOps.visible = false; mark.hidden = true; pilot.visible = true; $('#simhud').hidden = true; map.hidden = true; controls.enabled = true; controls.minDistance = 6; controls.target.copy(S.pos);
+      resetPayload();
     },
     update(dt) {
       if (!S.active) return; S.msgT -= dt; step(dt);
