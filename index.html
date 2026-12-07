@@ -120,7 +120,7 @@
   #pano .bar span{flex:1}
   #pano canvas{position:absolute;inset:0}
   /* ── landing page ── */
-  #landing{position:fixed;inset:0;z-index:30;background:linear-gradient(165deg,#0A1628 0%,#001F3F 40%,#0A1628 100%);display:flex;align-items:center;justify-content:center;overflow:auto}
+  #landing{position:fixed;inset:0;z-index:30;background:linear-gradient(165deg,#0A1628 0%,#001F3F 40%,#0A1628 100%);display:flex;align-items:center;justify-content:center;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
   #landing .wrap{max-width:760px;width:92%;padding:48px 0 36px;text-align:center;color:#c5d0da}
   #landing .badge{display:inline-block;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.15);border-radius:20px;padding:4px 14px;font-size:11px;color:#F59E0B;margin-bottom:20px;letter-spacing:.04em;text-transform:uppercase;font-weight:600}
   #landing .logo{font-size:clamp(32px,6vw,52px);font-weight:800;letter-spacing:-.03em;color:#fff;margin-bottom:8px;line-height:1.05}
@@ -140,6 +140,36 @@
   #landing .launch:focus-visible{outline:2px solid #FFD700;outline-offset:3px}
   #landing .foot{margin-top:32px;font-size:11px;color:#4a5a68;line-height:1.6}
   #landing .foot a{color:#8a99a8} #landing .foot a:hover{color:#FFD700}
+  /* ── landing responsive ── */
+  @media (max-width:600px){
+    #landing{align-items:flex-start}
+    #landing .wrap{padding:28px 0 24px;width:88%}
+    #landing .badge{margin-bottom:14px;font-size:10px;padding:3px 10px}
+    #landing .logo{margin-bottom:6px}
+    #landing .sub{margin-bottom:24px;font-size:14px}
+    #landing .hero{margin-bottom:24px;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.4),0 0 0 1px rgba(245,158,11,.08)}
+    #landing .features{grid-template-columns:1fr;gap:10px;margin-bottom:28px}
+    #landing .feat{padding:14px 16px}
+    #landing .feat h3{font-size:13px}
+    #landing .feat p{font-size:12px}
+    #landing .launch{padding:13px 36px;font-size:15px;border-radius:8px}
+    #landing .foot{margin-top:20px}
+  }
+  @media (max-width:360px){
+    #landing .wrap{width:90%;padding:20px 0 18px}
+    #landing .sub{font-size:13px}
+    #landing .launch{padding:12px 28px;font-size:14px;width:100%;box-sizing:border-box}
+  }
+  @media (max-height:500px){
+    #landing{align-items:flex-start}
+    #landing .wrap{padding:16px 0 12px}
+    #landing .badge{margin-bottom:8px}
+    #landing .sub{margin-bottom:16px}
+    #landing .hero{margin-bottom:16px;max-width:400px}
+    #landing .features{gap:8px;margin-bottom:20px}
+    #landing .feat{padding:10px 12px}
+    #landing .foot{margin-top:14px}
+  }
   @media (prefers-reduced-motion:reduce){#landing *{transition:none!important;animation:none!important}}
   /* ── loading card (dark theme) ── */
   #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0A1628;z-index:10}
