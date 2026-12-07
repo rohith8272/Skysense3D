@@ -20,7 +20,7 @@ export const PARAMS = [
   { n: 'RTL_SPEED_MS', g: 'RTL', def: 0, unit: 'm/s', min: 0, max: 20, old: 'RTL_SPEED (cm/s)', d: 'Return speed. 0 = use WP_SPD.' },
   { n: 'RTL_LOIT_TIME', g: 'RTL', def: 5000, unit: 'ms', min: 0, max: 60000, d: 'Hover time above the return point before descending.' },
   { n: 'RTL_ALT_FINAL_M', g: 'RTL', def: 0, unit: 'm', min: 0, max: 10, old: 'RTL_ALT_FINAL (cm)', d: 'Final altitude. 0 = land.' },
-  { n: 'WP_SPD', g: 'Waypoints', def: 10, unit: 'm/s', min: 0.5, max: 20, old: 'WPNAV_SPEED (cm/s)', d: 'Horizontal speed between waypoints (the sim caps it at the M300’s 17 m/s).' },
+  { n: 'WP_SPD', g: 'Waypoints', def: 10, unit: 'm/s', min: 0.5, max: 20, old: 'WPNAV_SPEED (cm/s)', d: 'Horizontal speed between waypoints (the sim caps it at the M300 limit of 17 m/s).' },
   { n: 'WP_SPD_UP', g: 'Waypoints', def: 2.5, unit: 'm/s', min: 0.1, max: 10, old: 'WPNAV_SPEED_UP (cm/s)', d: 'Climb speed in AUTO, RTL and takeoff.' },
   { n: 'WP_SPD_DN', g: 'Waypoints', def: 1.5, unit: 'm/s', min: 0.1, max: 5, old: 'WPNAV_SPEED_DN (cm/s)', d: 'Descent speed in AUTO and RTL.' },
   { n: 'WP_RADIUS_M', g: 'Waypoints', def: 2, unit: 'm', min: 0.05, max: 10, old: 'WPNAV_RADIUS (cm)', d: 'A waypoint counts as reached inside this distance.' },
@@ -596,7 +596,7 @@ export function initSim(ctx) {
     if (S.tool === 'home') return 'Click the map to set the home point and pilot position';
     if (S.tool === 'none') return 'Drag to pan. Scroll to zoom.';
     if (S.tool === 'fence') return `Inclusion polygon: ${S.fence.incl.length} points · click to add · drag to move · right-click to delete`;
-    if (S.tool === 'excl') return `Exclusion zone ${S.fence.excl.length}: click to add corners · “New zone” starts another`;
+    if (S.tool === 'excl') return `Exclusion zone ${S.fence.excl.length}: click to add corners · "New zone" starts another`;
     if (S.tool === 'rally') return `${S.rally.length} rally points · click to add · drag to move · right-click to delete`;
     return S.wp.length ? `${S.wp.length} waypoints · ${routeLen().toFixed(0)} m · ~${(routeLen() / Math.min(17, P.WP_SPD) / 60 + 0.5).toFixed(1)} min` : 'Click to add waypoints · drag to move · right-click to delete';
   }
@@ -757,8 +757,8 @@ export function initSim(ctx) {
   function preflight() {
     const R = [], add = (lvl, title, text) => R.push({ lvl, title, text }), hg = homeGround();
     const cls = CLASSES[S.easa.cls], sub = S.easa.sub, need = sub === 'A3' ? 150 : sub === 'A2' ? 30 : 0;
-    add(cls.subs.includes(sub) ? ‘ok’ : ‘fail’, ‘Class and subcategory’, `${S.easa.cls} can fly in ${cls.subs.join(‘ or ‘)}. You selected ${sub}: ${SUBS[sub].text}`);
-    add(‘warn’, ‘Airspace: Ljungbyhed (ESTL)’, ‘This area is within 5 km of the runway. You need permission from air traffic services, or you must fly under the conditions of the local UAS zone (TFHS Ljungbyhed). Check LFV Drönarkarta and NOTAMs before every flight.’);
+    add(cls.subs.includes(sub) ? 'ok' : 'fail', 'Class and subcategory', `${S.easa.cls} can fly in ${cls.subs.join(' or ')}. You selected ${sub}: ${SUBS[sub].text}`);
+    add('warn', 'Airspace: Ljungbyhed (ESTL)', 'This area is within 5 km of the runway. You need permission from air traffic services, or you must fly under the conditions of the local UAS zone (TFHS Ljungbyhed). Check LFV Drönarkarta and NOTAMs before every flight.');
     if (!S.wp.length) { add('fail', 'Mission', 'No waypoints yet.'); return R; }
     // height above ground along the route (120 m from the closest point of the earth's surface)
     let maxAGL = 0, worst = null, minBld = 1e9, worstB = null, maxD = 0, rtlClear = 1e9;
