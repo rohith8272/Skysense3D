@@ -212,14 +212,26 @@ export function initSim(ctx) {
   const bandV = new THREE.Mesh(new THREE.BoxGeometry(payloadSize.x + 0.006, payloadSize.y + 0.006, 0.02), bandMat);
   payloadMesh.add(bandH, bandV);
   payloadMesh.position.set(0, -bottom() - payloadSize.y / 2 - 0.02, 0); // hang below the drone
+  payloadMesh.visible = false; // off by default; enabled from the Settings tab
   drone.add(payloadMesh);
   const payload = {
-    attached: true, dropping: false, landed: false,
+    enabled: false, attached: true, dropping: false, landed: false,
     pos: new V3(), vel: new V3(), rot: new V3(),
     mesh: payloadMesh,
   };
+  function setPayload(on) {
+    payload.enabled = !!on;
+    if (payload.enabled) { resetPayload(); }
+    else {
+      payload.dropping = false; payload.landed = false; payload.attached = true;
+      scene.remove(payloadMesh); if (payloadMesh.parent !== drone) drone.add(payloadMesh);
+      payloadMesh.visible = false; payloadMesh.rotation.set(0, 0, 0);
+      payloadMesh.position.set(0, -bottom() - payloadSize.y / 2 - 0.02, 0);
+      updatePayloadUI();
+    }
+  }
   function dropPayload() {
-    if (!S.armed || !payload.attached) return;
+    if (!payload.enabled || !S.armed || !payload.attached) return;
     payload.attached = false; payload.dropping = true; payload.landed = false;
     // detach: get world position from drone, add mesh to scene
     drone.updateMatrixWorld(true);
@@ -241,6 +253,7 @@ export function initSim(ctx) {
     payloadMesh.position.set(0, -bottom() - payloadSize.y / 2 - 0.02, 0);
     payloadMesh.rotation.set(0, 0, 0);
     drone.add(payloadMesh);
+    payloadMesh.visible = payload.enabled;
     updatePayloadUI();
   }
   function stepPayload(dt) {
@@ -279,7 +292,8 @@ export function initSim(ctx) {
     }
   }
   function updatePayloadUI() {
-    const btn = document.getElementById('btnDrop'), st = document.getElementById('payloadStatus');
+    const row = document.getElementById('payloadRow'), btn = document.getElementById('btnDrop'), st = document.getElementById('payloadStatus');
+    if (row) row.hidden = !payload.enabled;
     if (!btn) return;
     btn.disabled = !S.armed || !payload.attached;
     st.textContent = payload.attached ? 'Payload: attached' : payload.dropping ? 'Payload: falling...' : 'Payload: delivered';
@@ -287,6 +301,9 @@ export function initSim(ctx) {
   }
   const btnDrop = document.getElementById('btnDrop');
   if (btnDrop) btnDrop.onclick = () => { dropPayload(); btnDrop.blur(); };
+  const payloadEnable = document.getElementById('payloadEnable');
+  if (payloadEnable) { payloadEnable.checked = false; payloadEnable.onchange = () => setPayload(payloadEnable.checked); }
+  setPayload(false); // off by default
 
   // attitude axes (roll red / pitch green / yaw blue) for the attitude lesson
   const axes = new THREE.Group(); axes.visible = false; drone.add(axes);

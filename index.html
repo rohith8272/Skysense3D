@@ -24,7 +24,7 @@
   #light input[type=range]{flex:1}
   #light input[type=date]{font:inherit;font-size:11.5px}
   #clock{font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
-  #simhud{position:fixed;left:12px;bottom:34px;background:rgba(15,20,24,.8);color:#e8eef2;border-radius:10px;padding:9px 12px;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;max-width:430px}
+  #simhud{position:fixed;left:12px;top:12px;max-height:calc(100vh - 46px);overflow-y:auto;background:rgba(15,20,24,.8);color:#e8eef2;border-radius:10px;padding:9px 12px;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;max-width:430px}
   #simhud b{color:#fff}
   #simhud .mode{display:inline-block;padding:0 6px;border-radius:4px;background:#2f8f4e;color:#fff;font-weight:700}
   #simhud .m-mission,#simhud .m-takeoff{background:#0b6e8a} #simhud .m-rth,#simhud .m-landing{background:#b8860b} #simhud .m-crashed{background:#c0392b} #simhud .m-landed{background:#555}
@@ -37,7 +37,7 @@
   #hud.moved h1{display:none} #simmap .pane #light.moved{font-size:12px}
   #modeBtns{display:flex;gap:4px;margin-top:6px} #modeBtns button{flex:1;font:600 11px ui-monospace,Menlo,Consolas,monospace;border:1px solid #4a5963;background:#222c33;color:#cfd9df;border-radius:6px;padding:5px 4px;cursor:pointer}
   #modeBtns button:hover:not(:disabled){background:#2e3b44} #modeBtns button:disabled{opacity:.4;cursor:default}
-  #payloadRow{display:flex;gap:6px;align-items:center;margin-top:5px} #payloadRow button{font:600 11px ui-monospace,Menlo,Consolas,monospace;border:1px solid #EA580C;background:rgba(234,88,12,.15);color:#F59E0B;border-radius:6px;padding:5px 10px;cursor:pointer;transition:background .2s,box-shadow .2s} #payloadRow button:hover:not(:disabled){background:rgba(234,88,12,.35);box-shadow:0 0 8px rgba(234,88,12,.4)} #payloadRow button:disabled{opacity:.4;cursor:default;border-color:#4a5963} #payloadStatus{color:#7a8a98;font-size:11px}
+  #payloadRow{display:flex;gap:6px;align-items:center;margin-top:5px} #payloadRow[hidden]{display:none!important} #payloadRow button{font:600 11px ui-monospace,Menlo,Consolas,monospace;border:1px solid #EA580C;background:rgba(234,88,12,.15);color:#F59E0B;border-radius:6px;padding:5px 10px;cursor:pointer;transition:background .2s,box-shadow .2s} #payloadRow button:hover:not(:disabled){background:rgba(234,88,12,.35);box-shadow:0 0 8px rgba(234,88,12,.4)} #payloadRow button:disabled{opacity:.4;cursor:default;border-color:#4a5963} #payloadStatus{color:#7a8a98;font-size:11px}
   #modeBtns button.pre{border-style:dashed;border-color:#7cf29a} #modeBtns button.on{background:#2f8f4e;border-color:#2f8f4e;color:#fff}
   #modeBtns button[data-fm=RTL].on{background:#b8860b;border-color:#b8860b} #modeBtns button[data-fm=AUTO].on,#modeBtns button[data-fm=TAKEOFF].on{background:#0b6e8a;border-color:#0b6e8a}
   #simhud .row{display:flex;gap:10px;align-items:flex-start} #adi{flex:none;width:110px;height:110px}
@@ -235,7 +235,7 @@
 <div id="simhud" hidden>
   <div class="row"><canvas id="adi" width="110" height="110" title="Attitude indicator: roll and pitch, heading below"></canvas><div><div id="simdata"></div><div id="simmsg"></div></div></div>
   <div id="modeBtns" title="Flight modes"><button data-fm="TAKEOFF" title="Arm motors and take off (T)">TAKEOFF</button><button data-fm="ALT_HOLD" title="Holds altitude only. The drone drifts.">ALT HOLD</button><button data-fm="LOITER" title="Holds position and altitude">LOITER</button><button data-fm="RTL" title="Return to launch point (H)">RTL</button><button data-fm="AUTO" title="Fly the planned mission (G)">AUTO</button></div>
-  <div id="payloadRow"><button id="btnDrop" title="Release the payload (R)">📦 DROP</button><span id="payloadStatus">Payload: attached</span></div>
+  <div id="payloadRow" hidden><button id="btnDrop" title="Release the payload (R)">📦 DROP</button><span id="payloadStatus">Payload: attached</span></div>
   <details><summary>Keys</summary>W/S forward/back · A/D left/right · ↑/↓ climb/descend · ←/→ or Q/E yaw · Hold Shift for fast mode<br>
   T arm and take off · L land · H RTL · G start AUTO mission · Space hold or resume · R drop payload<br>M open planner · C change camera · B toggle pilot marker · Z/X tilt gimbal · P or Esc exit</details>
 </div>
@@ -280,6 +280,8 @@
     </div>
   </div>
   <div class="pane" data-pane="light" hidden>
+    <div class="mrow"><label><input type="checkbox" id="payloadEnable"> Carry a droppable payload box</label></div>
+    <div class="mrow" style="color:#7a8a98">When on, a cargo box hangs under the drone. Release it in flight with the DROP button or the R key.</div>
     <div id="creditsInline" class="mrow" style="color:#6a7a88;font-size:11px;line-height:1.5;margin-top:12px">Elevation, roofs, trees &amp; ground: Laserdata Nedladdning, skog ©Lantmäteriet (CC BY 4.0), processed ·
       Buildings &amp; roads © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) ·
       <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> · trees near the camera by <a href="https://www.eztree.dev" target="_blank" rel="noopener">EZ-Tree</a> (MIT) ·
