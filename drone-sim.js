@@ -201,15 +201,15 @@ export function initSim(ctx) {
     });
   }
   // ---- payload box (droppable cargo under the drone)
-  const payloadSize = { x: 0.18, y: 0.12, z: 0.18 };
+  const payloadSize = { x: 0.26, y: 0.2, z: 0.26 };
   const payloadGeo = new THREE.BoxGeometry(payloadSize.x, payloadSize.y, payloadSize.z);
-  const payloadMat = new THREE.MeshStandardMaterial({ color: '#c97a2e', roughness: 0.7, metalness: 0.1 });
+  const payloadMat = new THREE.MeshStandardMaterial({ color: '#EA580C', roughness: 0.65, metalness: 0.1, emissive: '#3a1400', emissiveIntensity: 0.4 });
   const payloadMesh = new THREE.Mesh(payloadGeo, payloadMat);
-  payloadMesh.castShadow = true;
+  payloadMesh.castShadow = true; payloadMesh.name = 'payload'; payloadMesh.userData.keep = true; // survive the model-load visibility reset
   // strap bands on the box
-  const bandMat = new THREE.MeshStandardMaterial({ color: '#3a3a3a', roughness: 0.5 });
-  const bandH = new THREE.Mesh(new THREE.BoxGeometry(payloadSize.x + 0.005, 0.015, payloadSize.z + 0.005), bandMat);
-  const bandV = new THREE.Mesh(new THREE.BoxGeometry(payloadSize.x + 0.005, payloadSize.y + 0.005, 0.015), bandMat);
+  const bandMat = new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: 0.5 });
+  const bandH = new THREE.Mesh(new THREE.BoxGeometry(payloadSize.x + 0.006, 0.02, payloadSize.z + 0.006), bandMat);
+  const bandV = new THREE.Mesh(new THREE.BoxGeometry(payloadSize.x + 0.006, payloadSize.y + 0.006, 0.02), bandMat);
   payloadMesh.add(bandH, bandV);
   payloadMesh.position.set(0, -bottom() - payloadSize.y / 2 - 0.02, 0); // hang below the drone
   drone.add(payloadMesh);

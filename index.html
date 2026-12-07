@@ -937,7 +937,7 @@ async function loadDroneModel(drone, rotors) {
     const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     m.position.sub(c); const wrap = new THREE.Group(); wrap.add(m); wrap.scale.setScalar(DRONE_MODEL.height ? DRONE_MODEL.height / size.y : DRONE_MODEL.span / Math.max(size.x, size.z, 1e-6));
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    for (const ch of drone.children) ch.visible = false;
+    for (const ch of drone.children) if (!ch.userData.keep) ch.visible = false; // keep later-added parts (e.g. payload)
     drone.add(wrap);
     rotors.length = 0;
     if (DRONE_MODEL.spinProps || qs.has('spin')) m.traverse(o => { if (/prop|rotor|blade|paddle/i.test(o.name)) rotors.push(o); });
