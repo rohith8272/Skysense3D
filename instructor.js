@@ -20,10 +20,10 @@ export function initInstructor(THREE) {
 
   // ---- DOM: a small stage beside the academy panel
   const wrap = document.createElement('div'); wrap.id = 'instructor'; wrap.hidden = true;
-  wrap.innerHTML = `<canvas width="340" height="440"></canvas><div class="bubble" hidden></div>
+  wrap.innerHTML = `<canvas width="340" height="440"></canvas>
     <div class="ibar"><button data-a="mute" title="Voice on/off"></button><button data-a="repeat" title="Say it again">↻</button><button data-a="stop" title="Stop talking">■</button><button data-a="hide" title="Hide the instructor">–</button></div>`;
   document.body.appendChild(wrap);
-  const cv = wrap.querySelector('canvas'), bubble = wrap.querySelector('.bubble');
+  const cv = wrap.querySelector('canvas');
   const btn = a => wrap.querySelector(`[data-a="${a}"]`);
   const syncBtns = () => { btn('mute').textContent = prefs.muted ? '🔇' : '🔊'; btn('mute').title = prefs.muted ? 'Voice off (click to turn on)' : 'Voice on (click to mute)'; };
   syncBtns();
@@ -73,7 +73,6 @@ export function initInstructor(THREE) {
   function say(html, { emote: em, show = true } = {}) {
     const text = speakable(html); if (!text) return; lastText = text;
     if (em) emote(em);
-    if (show) { bubble.textContent = text.length > 170 ? text.slice(0, 167).replace(/\s\S*$/, '') + '…' : text; bubble.hidden = false; clearTimeout(say._t); say._t = setTimeout(() => bubble.hidden = true, Math.max(4000, text.length * 65)); }
     if (!synth || prefs.muted || wrap.hidden) return;
     stop();
     // Chrome stops long utterances after ~15 s, so speak sentence by sentence
@@ -91,7 +90,7 @@ export function initInstructor(THREE) {
 
   btn('mute').onclick = () => { prefs.muted = !prefs.muted; savePrefs(); syncBtns(); if (prefs.muted) stop(); else say('Voice on.', { show: false }); };
   btn('repeat').onclick = () => { const m = prefs.muted; prefs.muted = false; say(lastText); prefs.muted = m; };
-  btn('stop').onclick = () => { stop(); bubble.hidden = true; };
+  btn('stop').onclick = () => { stop(); };
   btn('hide').onclick = () => { prefs.hidden = true; savePrefs(); hide(); showTab.hidden = false; };
   const showTab = document.createElement('button'); showTab.id = 'instructorTab'; showTab.textContent = '🤖 Instructor'; showTab.hidden = true; document.body.appendChild(showTab);
   showTab.onclick = () => { prefs.hidden = false; savePrefs(); show(); };

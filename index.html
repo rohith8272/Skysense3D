@@ -81,8 +81,6 @@
   @media (prefers-reduced-motion:reduce){#academy *{transition:none!important;animation:none!important}}
   #instructor{position:fixed;left:370px;top:12px;width:170px;z-index:5;pointer-events:none}
   #instructor canvas{width:170px;height:220px;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
-  #instructor .bubble{position:relative;margin-top:2px;background:linear-gradient(165deg,rgba(10,22,40,.96),rgba(0,31,63,.94));border:1px solid rgba(245,158,11,.12);border-radius:10px;padding:7px 9px;font-size:12px;line-height:1.4;color:#c5d0da;box-shadow:0 4px 16px rgba(0,0,0,.35)}
-  #instructor .bubble::before{content:'';position:absolute;top:-6px;left:70px;border:6px solid transparent;border-top:0;border-bottom-color:rgba(10,22,40,.96)}
   #instructor .ibar{display:flex;gap:3px;justify-content:center;margin-top:4px;pointer-events:auto}
   #instructor .ibar button{font:13px system-ui;border:1px solid rgba(192,192,192,.2);background:rgba(10,22,40,.85);color:#c5d0da;border-radius:6px;width:30px;height:24px;cursor:pointer;padding:0;transition:background .2s} #instructor .ibar button:hover{background:rgba(245,158,11,.15)}
   #instructor.nomodel canvas{display:none}
@@ -123,20 +121,25 @@
   #pano canvas{position:absolute;inset:0}
   /* ── landing page ── */
   #landing{position:fixed;inset:0;z-index:30;background:linear-gradient(165deg,#0A1628 0%,#001F3F 40%,#0A1628 100%);display:flex;align-items:center;justify-content:center;overflow:auto}
-  #landing .wrap{max-width:680px;width:92%;padding:40px 0;text-align:center;color:#c5d0da}
-  #landing .logo{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:-.02em;color:#F59E0B;margin-bottom:4px;line-height:1.1}
-  #landing .logo span{color:#EA580C}
-  #landing .sub{font-size:clamp(13px,2vw,15px);color:#7a8a98;margin-bottom:32px}
-  #landing .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;text-align:left;margin-bottom:36px}
-  #landing .feat{background:rgba(0,20,40,.5);border:1px solid rgba(245,158,11,.1);border-radius:10px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.2)}
-  #landing .feat h3{font-size:14px;color:#F59E0B;margin:0 0 6px;font-weight:700}
-  #landing .feat p{font-size:12.5px;line-height:1.5;color:#8a99a8;margin:0}
-  #landing .launch{display:inline-block;font:700 16px system-ui,sans-serif;background:linear-gradient(135deg,#EA580C,#F59E0B);color:#fff;border:none;border-radius:10px;padding:14px 40px;cursor:pointer;box-shadow:0 4px 20px rgba(234,88,12,.35),inset 0 1px 0 rgba(255,255,255,.15);transition:box-shadow .3s,transform .2s;letter-spacing:.01em}
-  #landing .launch:hover{box-shadow:0 6px 28px rgba(234,88,12,.5),inset 0 1px 0 rgba(255,255,255,.2);transform:translateY(-1px)}
+  #landing .wrap{max-width:760px;width:92%;padding:48px 0 36px;text-align:center;color:#c5d0da}
+  #landing .badge{display:inline-block;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.15);border-radius:20px;padding:4px 14px;font-size:11px;color:#F59E0B;margin-bottom:20px;letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+  #landing .logo{font-size:clamp(32px,6vw,52px);font-weight:800;letter-spacing:-.03em;color:#fff;margin-bottom:8px;line-height:1.05}
+  #landing .logo span{background:linear-gradient(135deg,#F59E0B,#EA580C);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  #landing .sub{font-size:clamp(14px,2.2vw,17px);color:#8a99a8;margin-bottom:36px;line-height:1.5;max-width:520px;margin-left:auto;margin-right:auto}
+  #landing .hero{margin:0 auto 36px;max-width:700px;border-radius:12px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.5),0 0 0 1px rgba(245,158,11,.1);position:relative}
+  #landing .hero img{display:block;width:100%;height:auto}
+  #landing .hero::after{content:'';position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 60px rgba(10,22,40,.4);pointer-events:none}
+  #landing .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;text-align:left;margin-bottom:40px}
+  #landing .feat{background:rgba(0,20,40,.45);border:1px solid rgba(245,158,11,.08);border-radius:12px;padding:20px;transition:border-color .2s,box-shadow .2s}
+  #landing .feat:hover{border-color:rgba(245,158,11,.2);box-shadow:0 4px 20px rgba(0,0,0,.3)}
+  #landing .feat .ic{font-size:22px;margin-bottom:8px}
+  #landing .feat h3{font-size:14px;color:#e8eef2;margin:0 0 6px;font-weight:700}
+  #landing .feat p{font-size:12.5px;line-height:1.55;color:#7a8a98;margin:0}
+  #landing .launch{display:inline-block;font:700 16px system-ui,sans-serif;background:linear-gradient(135deg,#EA580C,#F59E0B);color:#fff;border:none;border-radius:10px;padding:15px 48px;cursor:pointer;box-shadow:0 4px 24px rgba(234,88,12,.35),inset 0 1px 0 rgba(255,255,255,.15);transition:box-shadow .3s,transform .2s;letter-spacing:.01em}
+  #landing .launch:hover{box-shadow:0 8px 32px rgba(234,88,12,.5),inset 0 1px 0 rgba(255,255,255,.2);transform:translateY(-2px)}
   #landing .launch:focus-visible{outline:2px solid #FFD700;outline-offset:3px}
-  #landing .foot{margin-top:28px;font-size:11px;color:#5a6a78;line-height:1.6}
-  #landing .foot a{color:#C0C0C0} #landing .foot a:hover{color:#FFD700}
-  #landing .badge{display:inline-block;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.15);border-radius:6px;padding:2px 8px;font-size:11px;color:#F59E0B;margin-bottom:16px}
+  #landing .foot{margin-top:32px;font-size:11px;color:#4a5a68;line-height:1.6}
+  #landing .foot a{color:#8a99a8} #landing .foot a:hover{color:#FFD700}
   @media (prefers-reduced-motion:reduce){#landing *{transition:none!important;animation:none!important}}
   /* ── loading card (dark theme) ── */
   #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0A1628;z-index:10}
@@ -158,25 +161,24 @@
 <body>
 <div id="landing">
   <div class="wrap">
-    <div class="badge">EASA Open Category · ArduPilot · Three.js</div>
-    <div class="logo">Sky<span>Sense</span>3D</div>
-    <div class="sub">Drone flight simulator · Ljungbyhed ESTL airfield</div>
+    <div class="badge">Open Beta</div>
+    <div class="logo">Sky<span>Sense3D</span></div>
+    <div class="sub">The drone training simulator that runs in your browser. Plan missions, fly in 3D, learn the rules — no downloads required.</div>
+    <div class="hero"><img src="hero.png" alt="SkySense3D drone simulator — 3D terrain with flight HUD"></div>
     <div class="features">
-      <div class="feat"><h3>3D Digital Twin</h3><p>Terrain, buildings, roads and trees come from a 2025 laser scan of Ljungbyhed airfield (ESTL), Skåne.</p></div>
-      <div class="feat"><h3>Mission Planner</h3><p>Add waypoints. Set altitudes and speeds. Draw geofence polygons and add rally points. Export plans as Mission Planner files.</p></div>
-      <div class="feat"><h3>Drone Academy</h3><p>Eight lessons cover EASA open-category rules, ArduPilot flight modes and mission parameters. Each lesson has tasks and quizzes.</p></div>
-      <div class="feat"><h3>Fly the M300 RTK</h3><p>Fly a DJI M300 RTK with ArduPilot flight modes: LOITER, ALT HOLD, RTL and AUTO. Read attitude, altitude and speed on the HUD.</p></div>
+      <div class="feat"><div class="ic">🌍</div><h3>LiDAR-accurate terrain</h3><p>Fly over real-world terrain built from high-resolution laser scans. Buildings, roads and trees are placed where they actually stand.</p></div>
+      <div class="feat"><div class="ic">📋</div><h3>Mission planner</h3><p>Drop waypoints, draw geofence polygons and set rally points. Adjust altitude, speed and return-to-launch parameters before you fly.</p></div>
+      <div class="feat"><div class="ic">🎓</div><h3>Drone Academy</h3><p>Eight interactive lessons teach open-category regulations, flight modes and mission planning with tasks and quizzes built in.</p></div>
     </div>
     <button class="launch" id="btnLaunch">Launch Simulator</button>
     <div class="foot">
-      Elevation, roofs, trees and ground: Laserdata Nedladdning, skog ©Lantmäteriet (CC BY 4.0) ·
-      Buildings and roads © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) ·
-      <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> r187
+      Terrain data © Lantmäteriet (CC BY 4.0) ·
+      Buildings and roads © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)
     </div>
   </div>
 </div>
 <div id="loading" hidden><div class="card">
-  <h2>Loading Ljungbyhed …</h2>
+  <h2>Loading environment …</h2>
   <div id="loadBar"><i></i></div>
   <div id="loadStep">Initialising…</div>
   <ol id="log"></ol>
