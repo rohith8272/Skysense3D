@@ -262,13 +262,12 @@
 <div id="pano" hidden><div class="bar"><span id="panoTitle"></span><a id="panoLink" target="_blank" rel="noopener" hidden>Open full tour ↗</a><button id="panoClose">Close ✕</button></div></div>
 
 <script>
-// Failsafe: catch any module error and show it on the loading card
+// Show module errors on the loading card (only after the user clicks Launch)
 window.addEventListener('error', function(e) {
+  var ld = document.getElementById('loading');
+  if (!ld || ld.hidden) return;                       // landing page still showing — don't hijack it
   var err = document.getElementById('err');
-  if (err && err.style.display !== 'block') { err.style.display = 'block'; err.textContent = e.message || 'Unknown error'; }
-  // If the landing page is still visible, transition to the loading card so the user sees the error
-  var lp = document.getElementById('landing');
-  if (lp && lp.style.display !== 'none') { lp.style.display = 'none'; document.getElementById('loading').hidden = false; }
+  if (err) { err.style.display = 'block'; err.textContent = e.message || 'Unknown error'; }
 });
 </script>
 <script type="module">
