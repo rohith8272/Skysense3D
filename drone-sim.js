@@ -834,7 +834,7 @@ export function initSim(ctx) {
     if (!isOpen()) toggleMap(true); // auto-show the planner when switching tabs
     tab = t; document.querySelectorAll('#simmap .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     document.querySelectorAll('#simmap .pane').forEach(p => p.hidden = p.dataset.pane !== t);
-    $('#mapcv').hidden = ['check', 'scene', 'light'].includes(t); $('#mapwrap').style.display = $('#mapcv').hidden ? 'none' : '';
+    $('#mapcv').hidden = ['check', 'light'].includes(t); $('#mapwrap').style.display = $('#mapcv').hidden ? 'none' : '';
     S.tool = TABS[t].length ? (TABS[t].includes(S.tool) ? S.tool : TABS[t][0]) : (S.tool === 'home' ? 'home' : 'none');
     if (t === 'check') renderCheck();
     syncTools(); drawMap();

@@ -245,7 +245,7 @@
     <details><summary>Keys</summary>W/S forward/back · A/D left/right · ↑/↓ climb/descend · ←/→ or Q/E yaw · Hold Shift for fast mode<br>
     T arm and take off · L land · H RTL · G start AUTO mission · Space hold or resume · R drop payload<br>M collapse or open planner · C change camera · B toggle pilot marker · Z/X tilt gimbal · P or Esc back to home page</details>
   </div>
-  <div class="tabs"><button class="tab on" data-tab="scene">Scene</button><button class="tab" data-tab="check">Pre-flight</button><button class="tab" data-tab="mission">Mission</button><button class="tab" data-tab="fence">Geofence</button><button class="tab" data-tab="rally">Rally</button><button class="tab" data-tab="easa">Operation</button><button class="tab" data-tab="light">Settings</button></div>
+  <div class="tabs"><button class="tab" data-tab="check">Pre-flight</button><button class="tab on" data-tab="mission">Mission</button><button class="tab" data-tab="fence">Geofence</button><button class="tab" data-tab="rally">Rally</button><button class="tab" data-tab="easa">Operation</button><button class="tab" data-tab="light">Settings</button></div>
   <div id="mapwrap"><div id="mapGrip" title="Drag to resize"></div><canvas id="mapcv" width="560" height="300"></canvas></div>
   <div class="pane" data-pane="mission" hidden>
     <div class="mrow">New waypoints: alt <input id="wpAlt" type="number" value="40" min="2" max="500" step="5"> m (above home) · speed <input id="wpSpd" type="number" value="10" min="0.5" max="17"> m/s <label><input type="checkbox" id="wpAll"> apply to all</label></div>
@@ -269,12 +269,6 @@
   <div class="pane" data-pane="check" hidden>
     <div class="mrow"><b id="checkSum"></b><button id="bCheck">Run again</button></div>
     <div class="scroll" id="checkList"></div>
-  </div>
-  <div class="pane" data-pane="scene">
-    <div id="sceneIntro" class="mrow" style="color:#8a99a8;font-size:12px;line-height:1.6">
-      Fly a DJI M300 RTK over a 3D model made from a laser scan. Plan missions, geofences and rally points in the tabs above.
-      Use ⌂ Home to go back to the start page and choose Free Flight or Drone Academy.
-    </div>
   </div>
   <div class="pane" data-pane="light" hidden>
     <div class="mrow"><label><input type="checkbox" id="payloadEnable"> Carry a droppable payload box</label></div>
@@ -991,11 +985,12 @@ addEventListener('keydown', e => {
 });
 
 // ---------------------------------------------------------------- camera modes & loop
-// Scene and Light panels always live inside the planner's Scene and Light tabs
+// The VR button (in #hud) and the Light panel live inside the planner's Settings tab: VR at the top, light below
 function placeWidgets() {
-  for (const [id, pane] of [['hud', 'scene'], ['light', 'light']]) {
-    const el = $('#' + id), host = document.querySelector(`#simmap [data-pane="${pane}"]`);
-    if (el.parentNode !== host) host.appendChild(el);
+  const host = document.querySelector('#simmap [data-pane="light"]');
+  for (const [id, first] of [['hud', true], ['light', false]]) {
+    const el = $('#' + id);
+    if (el.parentNode !== host) first ? host.prepend(el) : host.appendChild(el);
     el.classList.add('moved'); el.hidden = false;
   }
 }
