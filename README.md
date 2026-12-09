@@ -58,7 +58,7 @@ way["highway"](56.0665,13.1915,56.0910,13.2737);way["aeroway"="runway"](56.0665,
 
 Tasks are checked automatically from what happens in the simulator. Each one has a *Skip* button. Quizzes must be answered correctly to go on. Progress is saved in the browser's localStorage.
 
-**Fly the drone:** press **P** or click *Fly the drone*. The drone waits on a yellow home pad beside the runway, with the remote pilot next to it, and the planner opens.
+**Free Flight:** click *Free Flight* on the home page (or open the page with `?fly`; `?academy` opens the Drone Academy). The drone waits on a yellow home pad in a patch of grass beside the runway, with the remote pilot next to it. The planner opens with the flight data at the top (HUD and quick values, like the Flight Data screen in Mission Planner), then the map and tabs. **M** or ▾ collapses the planner to the flight data only. *⌂ Home*, **P** or **Esc** goes back to the home page.
 
 | Key | Action |
 |---|---|
@@ -73,8 +73,8 @@ Tasks are checked automatically from what happens in the simulator. Each one has
 | L | LAND where you are |
 | C | camera: chase, pilot view (VLOS), gimbal (Z/X tilts it), top-down, free orbit |
 | B | show or hide the drone marker in the pilot view |
-| M | show or hide the planner |
-| P or Esc | leave the simulator |
+| M | collapse the planner to flight data, or open it again |
+| P or Esc | back to the home page |
 
 The autopilot behaves like ArduPilot Copter 4.7, with the flight modes LOITER, AUTO, RTL, SmartRTL, BRAKE and LAND. Moving the sticks during AUTO or RTL hands control to the pilot in LOITER, and Space resumes the mission. Performance roughly follows a Matrice 300 RTK: 12.5 m/s normally, 17 m/s with Shift, and about 40 minutes of battery. A battery failsafe triggers RTL at 20 %, and the drone is forced to LAND at 6 %. The laser scan gives the shape of the ground, roofs and tree crowns, so the drone can land on a roof or hit a tree. Above 3 m/s, that counts as a crash and resets you at home.
 

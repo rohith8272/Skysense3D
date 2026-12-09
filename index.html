@@ -24,8 +24,16 @@
   #light input[type=range]{flex:1}
   #light input[type=date]{font:inherit;font-size:11.5px}
   #clock{font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
-  #simhud{position:fixed;left:12px;top:12px;max-height:calc(100vh - 46px);overflow-y:auto;background:rgba(15,20,24,.8);color:#e8eef2;border-radius:10px;padding:9px 12px;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;max-width:430px}
+  /* flight data (HUD) lives at the top of the planner, like the Flight Data screen in Mission Planner */
+  #simhud{color:#e8eef2;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid rgba(245,158,11,.14)} #simhud[hidden]{display:none!important}
   #simhud b{color:#fff}
+  #simhud .fd{display:flex;flex-wrap:wrap;gap:6px}
+  #adi{flex:1 1 300px;min-width:0;width:100%;aspect-ratio:16/9;max-height:250px;border-radius:6px;background:#0b1622;display:block}
+  #quick{flex:1 1 150px;display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:4px;align-content:start}
+  #quick div{background:rgba(0,20,40,.45);border:1px solid rgba(245,158,11,.1);border-radius:6px;padding:3px 7px;text-align:center}
+  #quick small{display:block;font:10px system-ui,sans-serif;color:#8a99a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #quick b{display:block;font:700 17px/1.2 ui-monospace,Menlo,Consolas,monospace;color:#7cd6ff}
+  #simdata{margin-top:5px;color:#c5d0da}
   #simhud .mode{display:inline-block;padding:0 6px;border-radius:4px;background:#2f8f4e;color:#fff;font-weight:700}
   #simhud .m-mission,#simhud .m-takeoff{background:#0b6e8a} #simhud .m-rth,#simhud .m-landing{background:#b8860b} #simhud .m-crashed{background:#c0392b} #simhud .m-landed{background:#555}
   #simmsg{color:#ffcf6b;min-height:1.2em}
@@ -40,8 +48,13 @@
   #payloadRow{display:flex;gap:6px;align-items:center;margin-top:5px} #payloadRow[hidden]{display:none!important} #payloadRow button{font:600 11px ui-monospace,Menlo,Consolas,monospace;border:1px solid #EA580C;background:rgba(234,88,12,.15);color:#F59E0B;border-radius:6px;padding:5px 10px;cursor:pointer;transition:background .2s,box-shadow .2s} #payloadRow button:hover:not(:disabled){background:rgba(234,88,12,.35);box-shadow:0 0 8px rgba(234,88,12,.4)} #payloadRow button:disabled{opacity:.4;cursor:default;border-color:#4a5963} #payloadStatus{color:#7a8a98;font-size:11px}
   #modeBtns button.pre{border-style:dashed;border-color:#7cf29a} #modeBtns button.on{background:#2f8f4e;border-color:#2f8f4e;color:#fff}
   #modeBtns button[data-fm=RTL].on{background:#b8860b;border-color:#b8860b} #modeBtns button[data-fm=AUTO].on,#modeBtns button[data-fm=TAKEOFF].on{background:#0b6e8a;border-color:#0b6e8a}
-  #simhud .row{display:flex;gap:10px;align-items:flex-start} #adi{flex:none;width:110px;height:110px}
   #simmap canvas[hidden]{display:none} #simmap{max-height:calc(100vh - 60px);overflow:auto}
+  /* collapsed planner (✕ or M while flying): header + flight data only */
+  #simmap.collapsed .tabs,#simmap.collapsed #mapwrap,#simmap.collapsed .pane{display:none!important}
+  #simmap.collapsed{width:min(400px,calc(100vw - 24px))}
+  #simmap:has(#simhud:not([hidden])) #mapwrap{max-height:max(170px,calc(100vh - 560px))}
+  #simmap.dock:has(#simhud:not([hidden])) #mapwrap{max-height:max(200px,calc(100vh - 480px))}
+  #bHome{border-color:rgba(245,158,11,.45)!important;color:#F59E0B!important}
   /* ── 3D Hyperrealism planner theme ── */
   #simmap .tabs{display:flex;gap:2px;margin-bottom:6px;border-bottom:1px solid rgba(245,158,11,.18);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none} #simmap .tabs::-webkit-scrollbar{display:none} #simmap .tab{border:none!important;border-radius:6px 6px 0 0!important;background:none!important;color:#8a99a8;padding:4px 8px!important;white-space:nowrap;flex-shrink:0;font-size:11.5px;transition:background .2s,color .2s,box-shadow .2s}
   #simmap .tab:hover{color:#F59E0B;background:rgba(245,158,11,.08)!important}
@@ -120,56 +133,42 @@
   #pano .bar a,#pano .bar button{color:#fff;font:inherit;background:none;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:3px 9px;cursor:pointer;text-decoration:none}
   #pano .bar span{flex:1}
   #pano canvas{position:absolute;inset:0}
-  /* ── landing page ── */
-  #landing{position:fixed;inset:0;z-index:30;background:linear-gradient(165deg,#0A1628 0%,#001F3F 40%,#0A1628 100%);display:flex;align-items:center;justify-content:center;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
-  #landing .wrap{max-width:760px;width:92%;padding:48px 0 36px;text-align:center;color:#c5d0da}
-  #landing .badge{display:inline-block;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.15);border-radius:20px;padding:4px 14px;font-size:11px;color:#F59E0B;margin-bottom:20px;letter-spacing:.04em;text-transform:uppercase;font-weight:600}
-  #landing .logo{font-size:clamp(32px,6vw,52px);font-weight:800;letter-spacing:-.03em;color:#fff;margin-bottom:8px;line-height:1.05}
+  /* ── landing page ── (margin:auto centring: centred when it fits, scrolls from the top when it does not) */
+  #landing{position:fixed;inset:0;z-index:30;background:linear-gradient(165deg,#0A1628 0%,#001F3F 40%,#0A1628 100%);display:flex;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+  #landing .wrap{margin:auto;width:min(92%,1000px);box-sizing:border-box;padding:clamp(18px,5vh,56px) 0 clamp(14px,3.5vh,36px);text-align:center;color:#c5d0da}
+  #landing .badge{display:inline-block;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.15);border-radius:20px;padding:4px 14px;font-size:11px;color:#F59E0B;margin-bottom:clamp(8px,2vh,18px);letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+  #landing .logo{font-size:clamp(30px,min(6.5vw,8vh),60px);font-weight:800;letter-spacing:-.03em;color:#fff;margin-bottom:clamp(4px,1vh,10px);line-height:1.05}
   #landing .logo span{background:linear-gradient(135deg,#F59E0B,#EA580C);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-  #landing .sub{font-size:clamp(14px,2.2vw,17px);color:#8a99a8;margin-bottom:36px;line-height:1.5;max-width:520px;margin-left:auto;margin-right:auto}
-  #landing .hero{margin:0 auto 36px;max-width:700px;border-radius:12px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.5),0 0 0 1px rgba(245,158,11,.1);position:relative}
-  #landing .hero img{display:block;width:100%;height:auto}
-  #landing .hero::after{content:'';position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 60px rgba(10,22,40,.4);pointer-events:none}
-  #landing .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;text-align:left;margin-bottom:40px}
-  #landing .feat{background:rgba(0,20,40,.45);border:1px solid rgba(245,158,11,.08);border-radius:12px;padding:20px;transition:border-color .2s,box-shadow .2s}
-  #landing .feat:hover{border-color:rgba(245,158,11,.2);box-shadow:0 4px 20px rgba(0,0,0,.3)}
-  #landing .feat .ic{font-size:22px;margin-bottom:8px}
-  #landing .feat h3{font-size:14px;color:#e8eef2;margin:0 0 6px;font-weight:700}
-  #landing .feat p{font-size:12.5px;line-height:1.55;color:#7a8a98;margin:0}
-  #landing .launch{display:inline-block;font:700 16px system-ui,sans-serif;background:linear-gradient(135deg,#EA580C,#F59E0B);color:#fff;border:none;border-radius:10px;padding:15px 48px;cursor:pointer;box-shadow:0 4px 24px rgba(234,88,12,.35),inset 0 1px 0 rgba(255,255,255,.15);transition:box-shadow .3s,transform .2s;letter-spacing:.01em}
+  #landing .sub{font-size:clamp(14px,min(2.2vw,2.5vh),18px);color:#8a99a8;margin:0 auto clamp(14px,3vh,28px);line-height:1.5;max-width:560px}
+  #landing .ctas{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:clamp(16px,3.5vh,36px)}
+  #landing .launch{font:700 clamp(14px,2vh,16px) system-ui,sans-serif;background:linear-gradient(135deg,#EA580C,#F59E0B);color:#fff;border:1px solid #EA580C;border-radius:10px;padding:clamp(10px,1.8vh,15px) clamp(24px,4vw,44px);cursor:pointer;box-shadow:0 4px 24px rgba(234,88,12,.35),inset 0 1px 0 rgba(255,255,255,.15);transition:box-shadow .3s,transform .2s,background .2s;letter-spacing:.01em}
   #landing .launch:hover{box-shadow:0 8px 32px rgba(234,88,12,.5),inset 0 1px 0 rgba(255,255,255,.2);transform:translateY(-2px)}
+  #landing .launch.alt{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.5);color:#F59E0B;box-shadow:none}
+  #landing .launch.alt:hover{background:rgba(245,158,11,.18);box-shadow:0 4px 18px rgba(245,158,11,.2)}
   #landing .launch:focus-visible{outline:2px solid #FFD700;outline-offset:3px}
-  #landing .foot{margin-top:32px;font-size:11px;color:#4a5a68;line-height:1.6}
+  #landing .hero{width:min(100%,920px,max(300px,calc((94vh - 600px) * 16 / 9)));width:min(100%,920px,max(300px,calc((94dvh - 600px) * 16 / 9)));aspect-ratio:16/9;margin:0 auto clamp(16px,3.5vh,36px);border-radius:12px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.5),0 0 0 1px rgba(245,158,11,.1);position:relative}
+  #landing .hero img{display:block;width:100%;height:100%;object-fit:cover}
+  #landing .hero::after{content:'';position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 60px rgba(10,22,40,.4);pointer-events:none}
+  #landing .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:clamp(8px,1.6vh,16px);text-align:left;max-width:920px;margin:0 auto}
+  #landing .feat{background:rgba(0,20,40,.45);border:1px solid rgba(245,158,11,.08);border-radius:12px;padding:clamp(12px,2vh,20px);transition:border-color .2s,box-shadow .2s}
+  #landing .feat:hover{border-color:rgba(245,158,11,.2);box-shadow:0 4px 20px rgba(0,0,0,.3)}
+  #landing .feat .ic{font-size:20px;margin-bottom:6px}
+  #landing .feat h3{font-size:14px;color:#e8eef2;margin:0 0 5px;font-weight:700}
+  #landing .feat p{font-size:12.5px;line-height:1.5;color:#7a8a98;margin:0}
+  #landing .foot{margin-top:clamp(14px,3vh,30px);font-size:11px;color:#4a5a68;line-height:1.6}
   #landing .foot a{color:#8a99a8} #landing .foot a:hover{color:#FFD700}
   /* ── landing responsive ── */
   @media (max-width:600px){
-    #landing{align-items:flex-start}
-    #landing .wrap{padding:28px 0 24px;width:88%}
-    #landing .badge{margin-bottom:14px;font-size:10px;padding:3px 10px}
-    #landing .logo{margin-bottom:6px}
-    #landing .sub{margin-bottom:24px;font-size:14px}
-    #landing .hero{margin-bottom:24px;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.4),0 0 0 1px rgba(245,158,11,.08)}
-    #landing .features{grid-template-columns:1fr;gap:10px;margin-bottom:28px}
-    #landing .feat{padding:14px 16px}
-    #landing .feat h3{font-size:13px}
-    #landing .feat p{font-size:12px}
-    #landing .launch{padding:13px 36px;font-size:15px;border-radius:8px}
-    #landing .foot{margin-top:20px}
+    #landing .wrap{width:90%}
+    #landing .ctas{flex-direction:column;align-items:stretch;gap:10px}
+    #landing .launch{width:100%}
+    #landing .hero{border-radius:8px} #landing .hero::after{border-radius:8px}
+    #landing .feat{padding:12px 14px} #landing .feat .ic{display:none}
   }
-  @media (max-width:360px){
-    #landing .wrap{width:90%;padding:20px 0 18px}
-    #landing .sub{font-size:13px}
-    #landing .launch{padding:12px 28px;font-size:14px;width:100%;box-sizing:border-box}
-  }
-  @media (max-height:500px){
-    #landing{align-items:flex-start}
-    #landing .wrap{padding:16px 0 12px}
-    #landing .badge{margin-bottom:8px}
-    #landing .sub{margin-bottom:16px}
-    #landing .hero{margin-bottom:16px;max-width:400px}
-    #landing .features{gap:8px;margin-bottom:20px}
-    #landing .feat{padding:10px 12px}
-    #landing .foot{margin-top:14px}
+  @media (max-height:560px) and (min-width:601px){
+    #landing .features{grid-template-columns:repeat(3,1fr)}
+    #landing .feat p{font-size:11.5px}
+    #landing .feat .ic{display:none}
   }
   @media (prefers-reduced-motion:reduce){#landing *{transition:none!important;animation:none!important}}
   /* ── loading card (dark theme) ── */
@@ -195,13 +194,16 @@
     <div class="badge">Open Beta</div>
     <div class="logo">Sky<span>Sense3D</span></div>
     <div class="sub">The drone training simulator that runs in your browser. Plan missions, fly in 3D, learn the rules — no downloads required.</div>
-    <div class="hero"><img src="hero.png" alt="SkySense3D drone simulator — 3D terrain with flight HUD"></div>
+    <div class="ctas">
+      <button class="launch" id="btnFree" data-launch="sim">▶ Free Flight</button>
+      <button class="launch alt" id="btnAcademy" data-launch="academy">🎓 Drone Academy</button>
+    </div>
+    <div class="hero"><img src="hero.jpg" alt="SkySense3D drone simulator — 3D terrain with flight HUD"></div>
     <div class="features">
       <div class="feat"><div class="ic">🌍</div><h3>LiDAR-accurate terrain</h3><p>Fly over real-world terrain built from high-resolution laser scans. Buildings, roads and trees are placed where they actually stand.</p></div>
       <div class="feat"><div class="ic">📋</div><h3>Mission planner</h3><p>Drop waypoints, draw geofence polygons and set rally points. Adjust altitude, speed and return-to-launch parameters before you fly.</p></div>
       <div class="feat"><div class="ic">🎓</div><h3>Drone Academy</h3><p>Eight interactive lessons teach open-category regulations, flight modes and mission planning with tasks and quizzes built in.</p></div>
     </div>
-    <button class="launch" id="btnLaunch">Launch Simulator</button>
     <div class="foot">
       Terrain data © Lantmäteriet (CC BY 4.0) ·
       Buildings and roads © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)
@@ -217,13 +219,7 @@
 </div></div>
 
 <div id="hud" hidden>
-  <h1>Ljungbyhed ESTL</h1>
-  <div class="sub">Ljungbyhed, Skåne · ESTL · 2025 laser scan</div>
-  <div class="btns">
-    <button data-mode="sim">Fly the drone (P)</button>
-    <button data-mode="academy" class="acad">Drone Academy</button>
-    <button data-mode="plane" hidden>Fly the plane (F)</button>
-  </div>
+  <div class="btns"></div>
   <div id="note" hidden></div>
 </div>
 <div id="light" hidden>
@@ -232,17 +228,23 @@
   <div class="row"><input type="range" id="tod" min="0" max="1435" step="5" value="780"><span id="clock">13:00</span></div>
   <div class="row"><input type="date" id="date"><label><input type="checkbox" id="overcast"> Overcast</label></div>
 </div>
-<div id="simhud" hidden>
-  <div class="row"><canvas id="adi" width="110" height="110" title="Attitude indicator: roll and pitch, heading below"></canvas><div><div id="simdata"></div><div id="simmsg"></div></div></div>
-  <div id="modeBtns" title="Flight modes"><button data-fm="TAKEOFF" title="Arm motors and take off (T)">TAKEOFF</button><button data-fm="ALT_HOLD" title="Holds altitude only. The drone drifts.">ALT HOLD</button><button data-fm="LOITER" title="Holds position and altitude">LOITER</button><button data-fm="RTL" title="Return to launch point (H)">RTL</button><button data-fm="AUTO" title="Fly the planned mission (G)">AUTO</button></div>
-  <div id="payloadRow" hidden><button id="btnDrop" title="Release the payload (R)">📦 DROP</button><span id="payloadStatus">Payload: attached</span></div>
-  <details><summary>Keys</summary>W/S forward/back · A/D left/right · ↑/↓ climb/descend · ←/→ or Q/E yaw · Hold Shift for fast mode<br>
-  T arm and take off · L land · H RTL · G start AUTO mission · Space hold or resume · R drop payload<br>M open planner · C change camera · B toggle pilot marker · Z/X tilt gimbal · P or Esc exit</details>
-</div>
 <div id="partLabels" hidden></div>
 <div id="academy" hidden></div>
 <div id="simmap" hidden>
-  <div class="mbar"><b>Planner</b><span id="mapinfo"></span><button id="bDock">⇥ Dock</button><button id="bFit">Fit</button><button id="bCloseMap" title="Hide (M)">✕</button></div>
+  <div class="mbar"><b>Planner</b><span></span><button id="bHome" title="Back to the home page (Esc)">⌂ Home</button><button id="bDock">⇥ Dock</button><button id="bFit">Fit</button><button id="bCloseMap" title="Collapse to flight data (M)">▾</button></div>
+  <div id="simhud" hidden>
+    <div class="fd"><canvas id="adi" title="Flight display: attitude, heading, speed and altitude"></canvas>
+      <div id="quick">
+        <div title="Altitude above home"><small>Alt (m)</small><b id="qAlt">0.0</b></div><div title="Height above the ground below"><small>AGL (m)</small><b id="qAgl">0.0</b></div>
+        <div title="Ground speed"><small>GS (m/s)</small><b id="qGs">0.0</b></div><div title="Vertical speed"><small>VS (m/s)</small><b id="qVs">0.0</b></div>
+        <div title="Distance to home"><small>Home (m)</small><b id="qDist">0</b></div><div><small>Battery (%)</small><b id="qBat">100</b></div>
+      </div></div>
+    <div id="simdata"></div><div id="simmsg"></div>
+    <div id="modeBtns" title="Flight modes"><button data-fm="TAKEOFF" title="Arm motors and take off (T)">TAKEOFF</button><button data-fm="ALT_HOLD" title="Holds altitude only. The drone drifts.">ALT HOLD</button><button data-fm="LOITER" title="Holds position and altitude">LOITER</button><button data-fm="RTL" title="Return to launch point (H)">RTL</button><button data-fm="AUTO" title="Fly the planned mission (G)">AUTO</button></div>
+    <div id="payloadRow" hidden><button id="btnDrop" title="Release the payload (R)">📦 DROP</button><span id="payloadStatus">Payload: attached</span></div>
+    <details><summary>Keys</summary>W/S forward/back · A/D left/right · ↑/↓ climb/descend · ←/→ or Q/E yaw · Hold Shift for fast mode<br>
+    T arm and take off · L land · H RTL · G start AUTO mission · Space hold or resume · R drop payload<br>M collapse or open planner · C change camera · B toggle pilot marker · Z/X tilt gimbal · P or Esc back to home page</details>
+  </div>
   <div class="tabs"><button class="tab on" data-tab="scene">Scene</button><button class="tab" data-tab="check">Pre-flight</button><button class="tab" data-tab="mission">Mission</button><button class="tab" data-tab="fence">Geofence</button><button class="tab" data-tab="rally">Rally</button><button class="tab" data-tab="easa">Operation</button><button class="tab" data-tab="light">Settings</button></div>
   <div id="mapwrap"><div id="mapGrip" title="Drag to resize"></div><canvas id="mapcv" width="560" height="300"></canvas></div>
   <div class="pane" data-pane="mission" hidden>
@@ -270,13 +272,8 @@
   </div>
   <div class="pane" data-pane="scene">
     <div id="sceneIntro" class="mrow" style="color:#8a99a8;font-size:12px;line-height:1.6">
-      <b style="color:#F59E0B;font-size:13px">SkySense3D — Ljungbyhed ESTL</b><br>
-      A drone simulator built from a 2025 laser scan of Ljungbyhed airfield (ESTL), Skåne.
-      Fly a DJI M300 RTK. Plan missions with waypoints and geofences. Study
-      EASA open-category rules (EU 2019/947).<br>
-      <span style="color:#7a8a98">▸ <b style="color:#EA580C">Fly the drone</b> — Press T to take off. Use WASD or arrows to fly. Plan missions in the planner.<br>
-      ▸ <b style="color:#EA580C">Drone Academy</b> — Step-by-step tutorials on EASA categories, mission planning and ArduPilot parameters.<br>
-      </span>
+      Fly a DJI M300 RTK over a 3D model made from a laser scan. Plan missions, geofences and rally points in the tabs above.
+      Use ⌂ Home to go back to the start page and choose Free Flight or Drone Academy.
     </div>
   </div>
   <div class="pane" data-pane="light" hidden>
@@ -319,13 +316,23 @@ import { initInstructor } from './instructor.js';
 import { initGrass } from './grass.js';
 import { initPlaneSim } from './plane-sim.js';
 import { initAtmosphere } from './atmosphere.js';
+import { initBillboardGrass } from './billboard-grass.js';
 
 // ---- landing-page gate (attached early so a later init error cannot block it) ----
-document.getElementById('btnLaunch').addEventListener('click', () => {
-  document.getElementById('landing').style.display = 'none';
-  document.getElementById('loading').hidden = false;
-  start();   // start() is hoisted — always available
-});
+// Free Flight / Drone Academy load the world once; Home shows this page again without a reload.
+const app = { ready: false, starting: false, pending: null, landing: true };
+function launch(m) {
+  document.getElementById('landing').style.display = 'none'; app.landing = false;
+  if (app.ready) { setMode(m); return; }
+  app.pending = m;
+  if (!app.starting) { app.starting = true; document.getElementById('loading').hidden = false; start(); }   // start() is hoisted
+}
+function goHome() {
+  if (!app.ready) return;
+  setMode('orbit');
+  const L = document.getElementById('landing'); L.style.display = ''; L.scrollTop = 0; app.landing = true;
+}
+document.querySelectorAll('#landing [data-launch]').forEach(b => b.addEventListener('click', () => launch(b.dataset.launch)));
 
 // ---------------------------------------------------------------- frame
 // Local frame is SWEREF 99 TM: x = E - 390000, z = 6216250 - N (metres). The LiDAR grids cover
@@ -901,7 +908,7 @@ function build(L, osm) {
   }
   const led = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), new THREE.MeshBasicMaterial({ color: '#30ff60' })); led.position.set(0, -0.1, 0.26); drone.add(led); drone.userData.bottom = 0.1;
   droneLights(drone, rotors.map(r => r.position.clone()), 0.09, -0.09);
-  drone.scale.setScalar(3); drone.traverse(o => o.castShadow = true); scene.add(drone); loadDroneModel(drone, rotors);
+  drone.scale.setScalar(3); drone.traverse(o => o.castShadow = true); scene.add(drone); droneModelReady = loadDroneModel(drone, rotors);
   let da = 0;
   function updateDrone(dt, time) {
     da += dt * 0.07; const R = 260 + 70 * Math.sin(da * 2.3), x = vcen[0] + Math.cos(da) * R, z = vcen[1] + Math.sin(da) * R;
@@ -973,14 +980,14 @@ function droneFx(drone, rotors, dt, t, spin, armed) {
     l.s.visible = on; l.s.scale.setScalar(l.size * boost * (l.kind === 'beacon' ? 1.6 : 1));
   }
 }
-let sim = null, academy = null, ezTrees = null, grass = null, planeSim = null;
+let sim = null, academy = null, ezTrees = null, grass = null, planeSim = null, bbGrass = null, droneModelReady = Promise.resolve();
 addEventListener('keydown', e => {
-  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !world) return;
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !world || app.landing) return;
   const k = e.key.toLowerCase();
-  if (k === 'p') setMode(sim?.active ? 'orbit' : 'sim');
+  if (k === 'p' && sim?.active) goHome();
   // plane mode disabled — else if (k === 'f' && !sim?.active) setMode(planeSim?.active ? 'orbit' : 'plane');
   else if (k === 'c' && planeSim?.active) planeSim.cycleCam();
-  else if (k === 'escape' && (sim?.active || planeSim?.active) && $('#pano').hidden) setMode('orbit');
+  else if (k === 'escape' && (sim?.active || planeSim?.active) && $('#pano').hidden) goHome();
 });
 
 // ---------------------------------------------------------------- camera modes & loop
@@ -994,7 +1001,7 @@ function placeWidgets() {
 }
 // placeWidgets is called once after init; no MutationObserver needed
 let mode = 'orbit'; const _a = new THREE.Vector3(), _b = new THREE.Vector3();
-document.querySelectorAll('#hud button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$('#bHome').onclick = goHome;
 function setMode(m) {
   if (m === 'academy') { if (!sim) return; academy.open(); m = 'sim'; }
   if (m === 'sim' && !sim) return;
@@ -1127,6 +1134,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#pano').hidden)
 let last = performance.now(), time = 0, vr = null; const _vrCam = { position: new THREE.Vector3() }, _c3 = new THREE.Vector3();
 function frame() {
   const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1); last = now; time += dt;
+  if (app.landing && !vr?.active) return; // the home page covers the view: do not render behind it
   if (world) {
     if (sim?.active) { world.update(dt, time, true); sim.update(dt); }
     else if (planeSim?.active) { world.update(dt, time, false); planeSim.update(dt); }
@@ -1142,8 +1150,8 @@ function frame() {
   const focus = sim?.active ? world.drone.position : planeSim?.active ? planeSim.state.pos : controls.target;
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 1500);
   moon.target.position.copy(focus); moon.position.copy(focus).add(_b.set(-600, 1500, 500));
-  if (vr?.active) { vr.update(dt); _vrCam.position.copy(vr.viewerPosition(_c3)); ezTrees?.update(_vrCam, dt); grass?.update(_vrCam, dt); }
-  else { keepAboveGround(); ezTrees?.update(camera, dt); grass?.update(camera, dt); atmo.update(dt, camera); }
+  if (vr?.active) { vr.update(dt); _vrCam.position.copy(vr.viewerPosition(_c3)); ezTrees?.update(_vrCam, dt); grass?.update(_vrCam, dt); bbGrass?.update(_vrCam, dt); }
+  else { keepAboveGround(); ezTrees?.update(camera, dt); grass?.update(camera, dt); bbGrass?.update(camera, dt); atmo.update(dt, camera); }
   if (vr?.active) renderer.render(scene, camera); else atmo.render();
 }
 // keep the camera above the ground, roofs and tree tops, and the orbit centre inside the scanned area
@@ -1179,21 +1187,25 @@ async function start() {
       const idx = tutMap[b.dataset.tutorial]; if (idx != null && academy) { setMode('academy'); academy.go(idx, 0); }
     });
     try { planeSim = initPlaneSim({ THREE, camera, controls, scene, world }); } catch (e) { console.warn('Plane sim unavailable', e); }
-    if (new URLSearchParams(location.search).has('academy')) setMode('academy');
     try { log('Adding detailed trees …', 85); ezTrees = initEzTrees({ THREE, scene, groups: world.treeGroups, gy: world.gy }); } catch (e) { console.warn('EZ-Tree failed, keeping simple trees', e); }
     try { log('Adding grass …', 90); grass = initGrass({ THREE, scene, gy: world.gy, nd: world.nd, NX: world.NX, NZ: world.NZ, W, H, rw: world.rw, buildings: world.buildings, roads: world.roads }); } catch (e) { console.warn('Grass unavailable', e); }
+    try { bbGrass = initBillboardGrass({ THREE, scene, gy: world.gy, surface: world.surface, rw: world.rw, center: () => sim.state.home }); } catch (e) { console.warn('Billboard grass unavailable', e); }
     try { vr = initVR({ THREE, renderer, camera, scene, sim, enterSim: () => { if (!sim.active) setMode('sim'); }, quality: vrQuality }); } catch (e) { console.warn('VR unavailable', e); }
+    // Free Flight goes straight into the sim: wait for the M300 model so the placeholder quad never shows (max 12 s)
+    log('Loading the drone model …', 95); await Promise.race([droneModelReady, new Promise(r => setTimeout(r, 12000))]);
     log('Ready', 100);
     $('#loading').style.display = 'none';
     // hud and light panels live only inside the planner's Scene and Light tabs — place them now
     placeWidgets();
-    // show the planner with the Scene tab so the user has view-mode buttons on first load
-    sim.toggleMap(true); sim.setTab('scene');
+    // go straight into the mode picked on the home page
+    app.ready = true; setMode(app.pending || 'sim');
   } catch (e) { console.error(e); const el = $('#err'); el.style.display = 'block'; el.textContent = e.message + (location.protocol === 'file:' ? ' — open this page through a web server (see README), not as a file.' : ''); }
 }
 window.__view = (x, z, dx, dy, dz) => { const y = world ? 0 : 0; controls.target.set(x, y, z); camera.position.set(x + dx, y + dy, z + dz); controls.update(); };
-window.__vr = () => vr; window.__sim = () => sim; window.__ez = () => ezTrees; window.__grass = () => grass; window.__academy = () => academy; window.__planeSim = () => planeSim; window.__atmo = () => atmo; window.__light = l => { Object.assign(light, l); applyLight(); };
+window.__vr = () => vr; window.__sim = () => sim; window.__ez = () => ezTrees; window.__grass = () => grass; window.__bbGrass = () => bbGrass; window.__academy = () => academy; window.__planeSim = () => planeSim; window.__atmo = () => atmo; window.__light = l => { Object.assign(light, l); applyLight(); };
 renderer.setAnimationLoop(frame);
+// deep links for course material: ?fly opens Free Flight, ?academy opens the Drone Academy
+{ const q = new URLSearchParams(location.search); if (q.has('academy')) launch('academy'); else if (q.has('fly')) launch('sim'); }
 
 </script>
 </body>

@@ -116,7 +116,7 @@ export function initGrass({ THREE, scene, gy, nd, NX, NZ, W, H, rw, buildings, r
     },
     vertexShader: /* glsl */ `
       uniform float time;
-      attribute vec3 instanceColor;
+      // instanceColor is declared by three.js when the mesh has instance colours (USE_INSTANCING_COLOR)
       varying vec3 vColor;
       varying float vFogDepth;
       varying float vHeight;
@@ -124,7 +124,11 @@ export function initGrass({ THREE, scene, gy, nd, NX, NZ, W, H, rw, buildings, r
       varying vec3 vWorldPos;
 
       void main() {
+        #ifdef USE_INSTANCING_COLOR
         vColor = instanceColor;
+        #else
+        vColor = vec3(0.32, 0.47, 0.17);
+        #endif
         vHeight = uv.y; // 0 at base, 1 at tip
 
         vec4 worldPos = instanceMatrix * vec4(position, 1.0);
@@ -198,6 +202,7 @@ export function initGrass({ THREE, scene, gy, nd, NX, NZ, W, H, rw, buildings, r
   const im = new THREE.InstancedMesh(bladeGeo, grassMat, MAX);
   im.count = 0;
   im.frustumCulled = false;
+  im.setColorAt(0, new THREE.Color(0.32, 0.47, 0.17)); // create instanceColor now so the first shader compile already has it
   scene.add(im);
 
   // ---- natural grass colours (linear RGB)

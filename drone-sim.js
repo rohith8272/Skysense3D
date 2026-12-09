@@ -601,20 +601,65 @@ export function initSim(ctx) {
 
   // ---------------------------------------------------------------- HUD (+ attitude indicator)
   const adi = $('#adi'), ag = adi.getContext('2d');
-  function drawADI(roll, pitch, hdg) {
-    const w = adi.width, h = adi.height, cx = w / 2, cy = h / 2, R = w / 2 - 2, ppd = 2.2;
-    ag.save(); ag.clearRect(0, 0, w, h); ag.beginPath(); ag.arc(cx, cy, R, 0, 7); ag.clip();
+  // Mission Planner-style flight display: horizon + pitch ladder, roll arc, heading tape, speed (left) and altitude (right) tapes
+  function drawHUD(roll, pitch, hdg, d) {
+    const dpr = Math.min(devicePixelRatio || 1, 2), w = adi.clientWidth, h = adi.clientHeight; if (!w || !h) return;
+    if (adi.width !== Math.round(w * dpr) || adi.height !== Math.round(h * dpr)) { adi.width = Math.round(w * dpr); adi.height = Math.round(h * dpr); }
+    ag.setTransform(dpr, 0, 0, dpr, 0, 0); ag.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2 + 6, ppd = h / 60, F = 'ui-monospace,Menlo,Consolas,monospace';
+    // horizon
+    ag.save(); ag.beginPath(); ag.rect(0, 0, w, h); ag.clip();
     ag.translate(cx, cy); ag.rotate(-roll * rad); ag.translate(0, pitch * ppd);
-    ag.fillStyle = '#3d8fd6'; ag.fillRect(-w, -2 * h, 2 * w, 2 * h); ag.fillStyle = '#8a5a2b'; ag.fillRect(-w, 0, 2 * w, 2 * h);
-    ag.strokeStyle = '#fff'; ag.lineWidth = 1.5; ag.beginPath(); ag.moveTo(-w, 0); ag.lineTo(w, 0); ag.stroke();
-    ag.font = '9px system-ui'; ag.fillStyle = '#fff'; ag.textAlign = 'left';
-    for (const p of [-20, -10, 10, 20]) { const y = -p * ppd, L = p % 20 ? 10 : 18; ag.beginPath(); ag.moveTo(-L, y); ag.lineTo(L, y); ag.stroke(); ag.fillText(Math.abs(p), L + 2, y + 3); }
+    const D = Math.hypot(w, h);
+    let gr = ag.createLinearGradient(0, -D, 0, 0); gr.addColorStop(0, '#0a3f78'); gr.addColorStop(1, '#4aa3df'); ag.fillStyle = gr; ag.fillRect(-D, -D, 2 * D, D);
+    gr = ag.createLinearGradient(0, 0, 0, D); gr.addColorStop(0, '#8a5a2b'); gr.addColorStop(1, '#3e2814'); ag.fillStyle = gr; ag.fillRect(-D, 0, 2 * D, D);
+    ag.strokeStyle = '#fff'; ag.lineWidth = 1.5; ag.beginPath(); ag.moveTo(-D, 0); ag.lineTo(D, 0); ag.stroke();
+    ag.font = `10px ${F}`; ag.fillStyle = '#fff'; ag.textBaseline = 'middle'; ag.lineWidth = 1.2;
+    for (let p = -40; p <= 40; p += 5) { if (!p) continue; const y = -p * ppd; if (Math.abs(y + pitch * ppd) > h * 0.42) continue;
+      const L = p % 10 ? w * 0.05 : w * 0.11; ag.beginPath(); ag.moveTo(-L, y); ag.lineTo(L, y); ag.stroke();
+      if (!(p % 10)) { ag.textAlign = 'right'; ag.fillText(Math.abs(p), -L - 4, y); ag.textAlign = 'left'; ag.fillText(Math.abs(p), L + 4, y); } }
     ag.restore();
-    ag.strokeStyle = '#ffd23a'; ag.lineWidth = 3; ag.beginPath(); ag.moveTo(cx - 30, cy); ag.lineTo(cx - 10, cy); ag.lineTo(cx - 6, cy + 5); ag.moveTo(cx + 30, cy); ag.lineTo(cx + 10, cy); ag.lineTo(cx + 6, cy + 5); ag.stroke();
-    ag.fillStyle = '#ffd23a'; ag.beginPath(); ag.arc(cx, cy, 2.5, 0, 7); ag.fill();
-    ag.save(); ag.translate(cx, cy); ag.rotate(-roll * rad); ag.fillStyle = '#fff'; ag.beginPath(); ag.moveTo(0, -R + 2); ag.lineTo(-5, -R + 11); ag.lineTo(5, -R + 11); ag.fill(); ag.restore();
-    ag.strokeStyle = 'rgba(255,255,255,.7)'; ag.lineWidth = 1; ag.beginPath(); ag.arc(cx, cy, R, 0, 7); ag.stroke();
-    ag.fillStyle = 'rgba(0,0,0,.55)'; ag.fillRect(cx - 18, h - 17, 36, 14); ag.fillStyle = '#fff'; ag.font = 'bold 10px ui-monospace,monospace'; ag.textAlign = 'center'; ag.fillText(String(Math.round(hdg) % 360).padStart(3, '0') + '°', cx, h - 6);
+    // roll arc
+    const R = Math.min(w * 0.3, h * 0.62); ag.strokeStyle = '#fff'; ag.lineWidth = 1.5;
+    ag.beginPath(); ag.arc(cx, cy, R, -Math.PI / 2 - 60 * rad, -Math.PI / 2 + 60 * rad); ag.stroke();
+    for (const a of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) { const t = (-90 + a) * rad, k = a % 30 ? 6 : 10;
+      ag.beginPath(); ag.moveTo(cx + Math.cos(t) * R, cy + Math.sin(t) * R); ag.lineTo(cx + Math.cos(t) * (R + k), cy + Math.sin(t) * (R + k)); ag.stroke(); }
+    { const t = (-90 - roll) * rad, x = cx + Math.cos(t) * (R - 2), y = cy + Math.sin(t) * (R - 2), nx = Math.cos(t), ny = Math.sin(t);
+      ag.fillStyle = '#ffd23a'; ag.beginPath(); ag.moveTo(x, y); ag.lineTo(x - nx * 10 - ny * 6, y - ny * 10 + nx * 6); ag.lineTo(x - nx * 10 + ny * 6, y - ny * 10 - nx * 6); ag.fill(); }
+    // aircraft symbol
+    ag.strokeStyle = '#ff2a1a'; ag.lineWidth = 3; ag.beginPath();
+    ag.moveTo(cx - w * 0.16, cy); ag.lineTo(cx - w * 0.05, cy); ag.lineTo(cx - w * 0.025, cy + 8); ag.lineTo(cx, cy); ag.lineTo(cx + w * 0.025, cy + 8); ag.lineTo(cx + w * 0.05, cy); ag.lineTo(cx + w * 0.16, cy); ag.stroke();
+    // heading tape (top)
+    const th = 22, span = 70, pxd = w * 0.62 / span; ag.fillStyle = 'rgba(0,0,0,.45)'; ag.fillRect(0, 0, w, th);
+    ag.save(); ag.beginPath(); ag.rect(w * 0.19, 0, w * 0.62, th); ag.clip(); ag.strokeStyle = '#fff'; ag.fillStyle = '#fff'; ag.lineWidth = 1; ag.font = `10px ${F}`; ag.textAlign = 'center'; ag.textBaseline = 'top';
+    for (let a = Math.floor((hdg - span) / 5) * 5; a <= hdg + span; a += 5) { const x = cx + (a - hdg) * pxd, n = ((a % 360) + 360) % 360;
+      ag.beginPath(); ag.moveTo(x, th); ag.lineTo(x, th - (n % 15 ? 4 : 8)); ag.stroke();
+      if (!(n % 15)) ag.fillText({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[n] ?? n, x, 2); }
+    ag.restore();
+    ag.fillStyle = '#000'; ag.fillRect(cx - 19, th - 2, 38, 15); ag.strokeStyle = '#fff'; ag.strokeRect(cx - 19, th - 2, 38, 15);
+    ag.fillStyle = '#fff'; ag.font = `bold 11px ${F}`; ag.textAlign = 'center'; ag.textBaseline = 'middle'; ag.fillText(String(Math.round(hdg) % 360).padStart(3, '0'), cx, th + 5.5);
+    // speed (left) and altitude (right) tapes
+    const tape = (x, val, step, label, right) => {
+      const tw = Math.max(46, w * 0.12), y0 = th + 16, y1 = h - 22, mid = (y0 + y1) / 2, pu = (y1 - y0) / (step * 8);
+      ag.fillStyle = 'rgba(0,0,0,.4)'; ag.fillRect(x, y0, tw, y1 - y0);
+      ag.save(); ag.beginPath(); ag.rect(x, y0, tw, y1 - y0); ag.clip(); ag.strokeStyle = '#fff'; ag.fillStyle = '#fff'; ag.lineWidth = 1; ag.font = `10px ${F}`; ag.textBaseline = 'middle'; ag.textAlign = right ? 'left' : 'right';
+      for (let v = Math.floor((val - step * 5) / step) * step; v <= val + step * 5; v += step) { const y = mid - (v - val) * pu, ex = right ? x : x + tw;
+        ag.beginPath(); ag.moveTo(ex, y); ag.lineTo(ex + (right ? 6 : -6), y); ag.stroke(); ag.fillText(Math.round(v), right ? x + 9 : x + tw - 9, y); }
+      ag.restore();
+      ag.fillStyle = '#000'; ag.fillRect(x, mid - 9, tw, 18); ag.strokeStyle = '#fff'; ag.strokeRect(x, mid - 9, tw, 18);
+      ag.fillStyle = '#fff'; ag.font = `bold 11px ${F}`; ag.textAlign = 'center'; ag.fillText(val.toFixed(1), x + tw / 2, mid);
+      ag.font = `9px ${F}`; ag.fillStyle = '#cfe3f2'; ag.textAlign = right ? 'right' : 'left'; ag.fillText(label, right ? w - 6 : 6, th / 2); // in the corner of the heading strip
+      return tw;
+    };
+    tape(4, d.gs, 2, 'GS m/s', false); const tw = Math.max(46, w * 0.12); tape(w - tw - 4, d.alt, 5, 'ALT m', true);
+    // bottom status line
+    ag.fillStyle = 'rgba(0,0,0,.5)'; ag.fillRect(0, h - 18, w, 18); ag.font = `bold 11px ${F}`; ag.textBaseline = 'middle';
+    ag.textAlign = 'left'; ag.fillStyle = d.bat < 20 ? '#ff6b5b' : d.bat < 35 ? '#ffcf6b' : '#7cf29a'; ag.fillText(`Bat ${d.bat.toFixed(0)}%`, 6, h - 9);
+    ag.textAlign = 'center'; ag.fillStyle = '#fff'; ag.fillText(d.mode, cx, h - 9);
+    ag.textAlign = 'right'; ag.fillStyle = '#fff'; ag.fillText(`${d.dist.toFixed(0)} m>H  VS ${d.vs >= 0 ? '+' : ''}${d.vs.toFixed(1)}`, w - 6, h - 9);
+    if (!d.armed) { const fs = Math.round(Math.max(14, w * 0.045)), txt = d.mode === 'CRASHED' ? 'CRASHED' : 'DISARMED', y = cy + h * 0.2;
+      ag.font = `bold ${fs}px ${F}`; ag.textAlign = 'center'; const tw2 = ag.measureText(txt).width;
+      ag.fillStyle = 'rgba(0,0,0,.6)'; ag.fillRect(cx - tw2 / 2 - 8, y - fs * 0.7, tw2 + 16, fs * 1.4); ag.fillStyle = '#ff3b2f'; ag.fillText(txt, cx, y); }
   }
   function warnings(a = agl(), dH = Math.hypot(S.pos.x - S.home.x, S.pos.z - S.home.z)) {
     const warn = [];
@@ -631,12 +676,12 @@ export function initSim(ctx) {
     const mode = S.mode === 'AUTO' ? `AUTO ${S.wpi + 1}/${S.wp.length}` : S.mode.replace('_', ' '), warn = warnings(a, dH);
     const pv = S.cam === 'pilot' ? pilotInfo() : null;
     $('#simdata').innerHTML =
-      `<span class="mode m-${S.mode}">${mode}</span> <span style="color:${bc}">▮ ${bat.toFixed(0)}%</span> · ${S.easa.cls} / ${S.easa.sub}${P.FENCE_ENABLE ? ' · fence on' : ''}<br>` +
-      `Alt <b>${rh.toFixed(1)}</b> m (home) · AGL <b>${a.toFixed(1)}</b> m · Dist <b>${dH.toFixed(0)}</b> m<br>` +
-      `GS <b>${hs.toFixed(1)}</b> m/s · VS <b>${S.vel.y.toFixed(1)}</b> m/s<br>Roll <b>${at.roll.toFixed(0)}°</b> · Pitch <b>${at.pitch.toFixed(0)}°</b> · Yaw <b>${at.hdg.toFixed(0)}°</b>` +
-      (pv ? `<br>Pilot view: <b>${pv.dist.toFixed(0)}</b> m away, ~<b>${pv.px < 1 ? '<1' : pv.px.toFixed(0)}</b> px wide \u00b7 ${pv.aspect}` : '') + (warn.length ? `<div class="warn">⚠ ${warn.join('<br>⚠ ')}</div>` : '');
+      `<span class="mode m-${S.mode}">${mode}</span> · ${S.easa.cls} / ${S.easa.sub}${P.FENCE_ENABLE ? ' · fence on' : ''} · Roll <b>${at.roll.toFixed(0)}°</b> Pitch <b>${at.pitch.toFixed(0)}°</b>` +
+      (pv ? `<br>Pilot view: <b>${pv.dist.toFixed(0)}</b> m away, ~<b>${pv.px < 1 ? '<1' : pv.px.toFixed(0)}</b> px wide · ${pv.aspect}` : '') + (warn.length ? `<div class="warn">⚠ ${warn.join('<br>⚠ ')}</div>` : '');
     $('#simmsg').textContent = S.msgT > 0 ? S.msg : '';
-    drawADI(at.roll, at.pitch, at.hdg);
+    $('#qAlt').textContent = rh.toFixed(1); $('#qAgl').textContent = a.toFixed(1); $('#qGs').textContent = hs.toFixed(1);
+    $('#qVs').textContent = S.vel.y.toFixed(1); $('#qDist').textContent = dH.toFixed(0); const qb = $('#qBat'); qb.textContent = bat.toFixed(0); qb.style.color = bc;
+    drawHUD(at.roll, at.pitch, at.hdg, { gs: hs, alt: rh, vs: S.vel.y, dist: dH, bat, mode, armed: S.armed });
     updatePayloadUI();
   }
   function pilotInfo() {
@@ -663,12 +708,13 @@ export function initSim(ctx) {
 
   // ---------------------------------------------------------------- map (mission / fence / rally tools)
   const map = $('#simmap'), cv = $('#mapcv'), g = cv.getContext('2d'), view = { cx: 0, cz: 0, s: 2.2 };
+  let collapsed = false; const isOpen = () => !map.hidden && !collapsed; // collapsed = header + flight data only
   const w2p = (x, z) => [(x - view.cx) / view.s + cv.width / 2, (z - view.cz) / view.s + cv.height / 2];
   const p2w = (px, py) => [(px - cv.width / 2) * view.s + view.cx, (py - cv.height / 2) * view.s + view.cz];
   function polyPath(pts) { g.beginPath(); pts.forEach((p, i) => { const [x, y] = w2p(p[0], p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); }
   function dot(x, y, r, fill, label, lc = '#fff') { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); if (label != null) { g.fillStyle = lc; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, x, y + 0.5); } }
   function drawMap() {
-    if (map.hidden || $('#mapcv').hidden) return;
+    if (!isOpen() || $('#mapcv').hidden) return;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#25302a'; g.fillRect(0, 0, cv.width, cv.height);
     g.setTransform(1 / view.s, 0, 0, 1 / view.s, cv.width / 2 - view.cx / view.s, cv.height / 2 - view.cz / view.s);
     g.imageSmoothingEnabled = view.s > 1.2; g.drawImage(mapImage, -W / 2, -H / 2, W, H);
@@ -696,7 +742,7 @@ export function initSim(ctx) {
     g.fillStyle = '#fff'; g.fillRect(12, cv.height - 13, px, 3); g.font = '11px system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(m >= 1000 ? `${m / 1000} km` : `${m} m`, px + 16, cv.height - 13);
     const legend = bm && S.overlay.buffer ? `${S.easa.sub} buffer: ${S.easa.sub === 'A3' ? '150 m' : '30 m'} from buildings (shaded)` : '';
     if (legend) { g.font = '11px system-ui'; const tw = g.measureText(legend).width; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(cv.width - tw - 16, 6, tw + 10, 18); g.fillStyle = '#ffd39a'; g.textAlign = 'right'; g.fillText(legend, cv.width - 11, 15); }
-    $('#mapinfo').textContent = mapInfo();
+    cv.title = mapInfo(); // tool hint on hover (no text line on top of the planner)
   }
   const niceLen = v => { const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n < 2 ? 1 : n < 5 ? 2 : 5) * p; };
   function routeLen() { let L = 0, px = S.home.x, pz = S.home.z; for (const w of S.wp) { L += Math.hypot(w.x - px, w.z - pz); px = w.x; pz = w.z; } return L + (S.endAction === 'rth' && S.wp.length ? Math.hypot(px - S.home.x, pz - S.home.z) : 0); }
@@ -753,19 +799,23 @@ export function initSim(ctx) {
     view.cx = x - (px - cv.width / 2) * view.s; view.cz = z - (py - cv.height / 2) * view.s; drawMap();
   }, { passive: false });
   function changed() { rebuildPath(); rebuildFence(); rebuildRally(); drawMap(); updateButtons(); }
-  function toggleMap(show = map.hidden) { map.hidden = !show; if (show) { sizeMap(); drawMap(); } }
+  function toggleMap(show = !isOpen()) {
+    if (S.active) { map.hidden = false; collapsed = !show; } else { map.hidden = !show; collapsed = false; } // while flying the flight data stays on screen
+    map.classList.toggle('collapsed', collapsed); const b = $('#bCloseMap'); b.textContent = collapsed ? '▴' : '▾'; b.title = collapsed ? 'Open the planner (M)' : 'Collapse to flight data (M)';
+    applyLayout(); if (isOpen()) { sizeMap(); drawMap(); }
+  }
   // ---- planner layout: floating (drag the top-left corner to resize) or docked as a sidebar on the right (drag its left edge)
   const LAY = Object.assign({ dock: false, mw: 560, mh: 300, dw: 440 }, (() => { try { return JSON.parse(localStorage.getItem('ljb-planner')) || {}; } catch { return {}; } })());
   const wrap = $('#mapwrap'), grip = $('#mapGrip'), root = document.documentElement;
   function applyLayout() {
     LAY.mw = THREE.MathUtils.clamp(LAY.mw, 380, Math.max(380, innerWidth - 40)); LAY.mh = THREE.MathUtils.clamp(LAY.mh, 180, Math.max(180, innerHeight - 220)); LAY.dw = THREE.MathUtils.clamp(LAY.dw, 340, Math.max(340, Math.min(900, innerWidth - 300)));
-    map.classList.toggle('dock', LAY.dock); $('#bDock').textContent = LAY.dock ? '⧉ Float' : '⇥ Dock'; $('#bDock').title = LAY.dock ? 'Float as a window again' : 'Dock as a sidebar on the right';
+    map.classList.toggle('dock', LAY.dock && !collapsed); $('#bDock').textContent = LAY.dock ? '⧉ Float' : '⇥ Dock'; $('#bDock').title = LAY.dock ? 'Float as a window again' : 'Dock as a sidebar on the right';
     root.style.setProperty('--mw', LAY.mw + 'px'); root.style.setProperty('--mh', (LAY.dock ? Math.round(Math.min(LAY.dw * 0.8, innerHeight * 0.5)) : LAY.mh) + 'px'); root.style.setProperty('--dw', LAY.dw + 'px');
-    const dockW = LAY.dock && !map.hidden ? LAY.dw : 0; root.style.setProperty('--dockw', dockW + 'px');
+    const dockW = LAY.dock && isOpen() ? LAY.dw : 0; root.style.setProperty('--dockw', dockW + 'px');
     if (window.__dockW !== dockW) { window.__dockW = dockW; dispatchEvent(new Event('resize')); } // the 3D view gives the sidebar its space
     sizeMap();
   }
-  function sizeMap() { if (map.hidden) return; const w = Math.max(200, Math.round(wrap.clientWidth)), h = Math.max(120, Math.round(wrap.clientHeight)); if (w !== cv.width || h !== cv.height) { cv.width = w; cv.height = h; drawMap(); } }
+  function sizeMap() { if (!isOpen()) return; const w = Math.max(200, Math.round(wrap.clientWidth)), h = Math.max(120, Math.round(wrap.clientHeight)); if (w !== cv.width || h !== cv.height) { cv.width = w; cv.height = h; drawMap(); } }
   function saveLayout() { try { localStorage.setItem('ljb-planner', JSON.stringify(LAY)); } catch {} }
   new ResizeObserver(sizeMap).observe(wrap); new MutationObserver(applyLayout).observe(map, { attributes: true, attributeFilter: ['hidden'] });
   grip.onpointerdown = e => {
@@ -781,7 +831,7 @@ export function initSim(ctx) {
   const TABS = { mission: ['wp'], fence: ['fence', 'excl'], rally: ['rally'], check: [], easa: [], scene: [], light: [] };
   let tab = 'mission';
   function setTab(t) {
-    if (map.hidden) toggleMap(true); // auto-show the planner when switching tabs
+    if (!isOpen()) toggleMap(true); // auto-show the planner when switching tabs
     tab = t; document.querySelectorAll('#simmap .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
     document.querySelectorAll('#simmap .pane').forEach(p => p.hidden = p.dataset.pane !== t);
     $('#mapcv').hidden = ['check', 'scene', 'light'].includes(t); $('#mapwrap').style.display = $('#mapcv').hidden ? 'none' : '';
@@ -1004,14 +1054,14 @@ export function initSim(ctx) {
     },
     stop() {
       if (!S.active) return; S.active = false; showParts(false); axes.visible = false; drone.scale.setScalar(3); drone.rotation.set(0, 0, 0); camera.up.set(0, 1, 0); camera.fov = 50; camera.updateProjectionMatrix();
-      groupOps.visible = false; mark.hidden = true; pilot.visible = true; $('#simhud').hidden = true; map.hidden = true; controls.enabled = true; controls.minDistance = 6; controls.target.copy(S.pos);
+      groupOps.visible = false; mark.hidden = true; pilot.visible = true; $('#simhud').hidden = true; map.hidden = true; collapsed = false; map.classList.remove('collapsed'); controls.enabled = true; controls.minDistance = 6; controls.target.copy(S.pos);
       resetPayload();
     },
     update(dt) {
       if (!S.active) return; S.msgT -= dt; step(dt);
       if (S.cam === 'inspect') { controls.update(); } else camStep(dt);
       placeLabels(); placeMark();
-      if (!map.hidden && (api._t = (api._t || 0) + dt) > 0.1) { api._t = 0; drawMap(); }
+      if (isOpen() && (api._t = (api._t || 0) + dt) > 0.1) { api._t = 0; drawMap(); }
       hud();
     },
   };
