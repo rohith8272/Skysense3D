@@ -55,6 +55,10 @@
   #simmap:has(#simhud:not([hidden])) #mapwrap{max-height:max(170px,calc(100vh - 560px))}
   #simmap.dock:has(#simhud:not([hidden])) #mapwrap{max-height:max(200px,calc(100vh - 480px))}
   #bHome{border-color:rgba(245,158,11,.45)!important;color:#F59E0B!important}
+  #padBox .padMeters{display:grid;gap:5px;margin-top:6px} #padBox .padCh{display:grid;grid-template-columns:62px 1fr auto;gap:8px;align-items:center;color:#c5d0da;font-size:11.5px} #padBox .padCh label{display:flex;align-items:center;gap:3px;color:#a0b0c0}
+  .padCh i{position:relative;height:8px;border-radius:4px;background:rgba(0,20,40,.6);border:1px solid rgba(245,158,11,.15);overflow:hidden}
+  .padCh i::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.25)}
+  .padCh b{position:absolute;top:0;bottom:0;left:50%;width:0;background:linear-gradient(90deg,#EA580C,#F59E0B)}
   /* ── 3D Hyperrealism planner theme ── */
   #simmap .tabs{display:flex;gap:2px;margin-bottom:6px;border-bottom:1px solid rgba(245,158,11,.18);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none} #simmap .tabs::-webkit-scrollbar{display:none} #simmap .tab{border:none!important;border-radius:6px 6px 0 0!important;background:none!important;color:#8a99a8;padding:4px 8px!important;white-space:nowrap;flex-shrink:0;font-size:11.5px;transition:background .2s,color .2s,box-shadow .2s}
   #simmap .tab:hover{color:#F59E0B;background:rgba(245,158,11,.08)!important}
@@ -288,7 +292,7 @@
     <div id="modeBtns" title="Flight modes"><button data-fm="TAKEOFF" title="Arm motors and take off (T)">TAKEOFF</button><button data-fm="ALT_HOLD" title="Holds altitude only. The drone drifts.">ALT HOLD</button><button data-fm="LOITER" title="Holds position and altitude">LOITER</button><button data-fm="RTL" title="Return to launch point (H)">RTL</button><button data-fm="AUTO" title="Fly the planned mission (G)">AUTO</button></div>
     <div id="payloadRow" hidden><button id="btnDrop" title="Release the payload (R)">📦 DROP</button><span id="payloadStatus">Payload: attached</span></div>
     <details><summary>Keys</summary>W/S forward/back · A/D left/right · ↑/↓ climb/descend · ←/→ or Q/E yaw · Hold Shift for fast mode<br>
-    T arm and take off · L land · H RTL · G start AUTO mission · Space hold or resume · R drop payload<br>M collapse or open planner · C change camera · B toggle pilot marker · Z/X tilt gimbal · P or Esc back to home page</details>
+    T arm and take off · L land · H RTL · G start AUTO mission · Space hold or resume · R drop payload<br>Gamepad or RC transmitter: plug it in and press a button (Settings → Controller)<br>M collapse or open planner · C change camera · B toggle pilot marker · Z/X tilt gimbal · P or Esc back to home page</details>
   </div>
   <div class="tabs"><button class="tab" data-tab="check">Pre-flight</button><button class="tab on" data-tab="mission">Mission</button><button class="tab" data-tab="fence">Geofence</button><button class="tab" data-tab="rally">Rally</button><button class="tab" data-tab="easa">Operation</button><button class="tab" data-tab="light">Settings</button></div>
   <div id="mapwrap"><div id="mapGrip" title="Drag to resize"></div><canvas id="mapcv" width="560" height="300"></canvas></div>
@@ -318,6 +322,7 @@
   <div class="pane" data-pane="light" hidden>
     <div class="mrow"><label><input type="checkbox" id="payloadEnable"> Carry a droppable payload box</label></div>
     <div class="mrow" style="color:#7a8a98">When on, a cargo box hangs under the drone. Release it in flight with the DROP button or the R key.</div>
+    <div id="padBox" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(245,158,11,.14)"></div>
     <div id="creditsInline" class="mrow" style="color:#6a7a88;font-size:11px;line-height:1.5;margin-top:12px"><span id="creditsData">Elevation, roofs, trees &amp; ground: Laserdata Nedladdning, skog ©Lantmäteriet (CC BY 4.0), processed ·
       Buildings &amp; roads © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</span> ·
       <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> · trees near the camera by <a href="https://www.eztree.dev" target="_blank" rel="noopener">EZ-Tree</a> (MIT) ·
@@ -356,6 +361,7 @@ import { initGrass } from './grass.js?v=__BUILD__';
 import { initPlaneSim } from './plane-sim.js?v=__BUILD__';
 import { initAtmosphere } from './atmosphere.js?v=__BUILD__';
 import { initBillboardGrass } from './billboard-grass.js?v=__BUILD__';
+import { initGamepad } from './gamepad.js?v=__BUILD__';
 import { LOCATIONS, currentLocation, geoToLocal, DEFAULT_LOCATION as DEFAULT_LOC } from './locations.js?v=__BUILD__';
 const LOC = currentLocation(); // which place to build (?loc=ljungbyhed|copenhagen|geneva)
 
@@ -1050,7 +1056,7 @@ function droneFx(drone, rotors, dt, t, spin, armed) {
     l.s.visible = on; l.s.scale.setScalar(l.size * boost * (l.kind === 'beacon' ? 1.6 : 1));
   }
 }
-let sim = null, academy = null, ezTrees = null, grass = null, planeSim = null, bbGrass = null, droneModelReady = Promise.resolve();
+let sim = null, academy = null, ezTrees = null, grass = null, planeSim = null, bbGrass = null, pad = null, droneModelReady = Promise.resolve();
 addEventListener('keydown', e => {
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !world || app.landing) return;
   const k = e.key.toLowerCase();
@@ -1207,6 +1213,7 @@ let last = performance.now(), time = 0, vr = null; const _vrCam = { position: ne
 function frame() {
   const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1); last = now; time += dt;
   if (app.landing && !vr?.active) return; // the home page covers the view: do not render behind it
+  pad?.update(dt); // game controller / RC transmitter sticks
   if (world) {
     if (sim?.active) { world.update(dt, time, true); sim.update(dt); }
     else if (planeSim?.active) { world.update(dt, time, false); planeSim.update(dt); }
@@ -1251,6 +1258,7 @@ async function start() {
     build(L, osm); applyLight(); loadPanos();
     log('Starting drone simulation …', 70);
     sim = initSim({ THREE, camera, controls, scene, world, toLocal, mapImage: L.tex.image, W, H, loc: LOC });
+    try { pad = initGamepad({ sim, host: $('#padBox') }); } catch (e) { console.warn('Gamepad support unavailable', e); }
     let instructor = null; try { instructor = initInstructor(THREE); } catch (e) { console.warn('Instructor unavailable', e); }
     academy = initAcademy({ sim, instructor, enterSim: () => setMode('sim'), exitSim: () => setMode('orbit') });
     // wire tutorial buttons in Mission, Fence, Rally tabs to their academy lessons
@@ -1275,7 +1283,7 @@ async function start() {
   } catch (e) { console.error(e); const el = $('#err'); el.style.display = 'block'; el.textContent = e.message + (location.protocol === 'file:' ? ' — open this page through a web server (see README), not as a file.' : ''); }
 }
 window.__view = (x, z, dx, dy, dz) => { const y = world ? 0 : 0; controls.target.set(x, y, z); camera.position.set(x + dx, y + dy, z + dz); controls.update(); };
-window.__vr = () => vr; window.__sim = () => sim; window.__ez = () => ezTrees; window.__grass = () => grass; window.__bbGrass = () => bbGrass; window.__academy = () => academy; window.__planeSim = () => planeSim; window.__atmo = () => atmo; window.__light = l => { Object.assign(light, l); applyLight(); };
+window.__vr = () => vr; window.__sim = () => sim; window.__ez = () => ezTrees; window.__grass = () => grass; window.__bbGrass = () => bbGrass; window.__gamepad = () => pad; window.__academy = () => academy; window.__planeSim = () => planeSim; window.__atmo = () => atmo; window.__light = l => { Object.assign(light, l); applyLight(); };
 renderer.setAnimationLoop(frame);
 // deep links for course material: ?fly opens Free Flight, ?academy opens the Drone Academy
 { const q = new URLSearchParams(location.search); if (q.has('academy')) launch('academy'); else if (q.has('fly')) launch('sim'); }

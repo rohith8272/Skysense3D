@@ -43,6 +43,11 @@ way["highway"](56.0665,13.1915,56.0910,13.2737);way["aeroway"="runway"](56.0665,
 
 **Camera:** drag to orbit, right-drag to pan, scroll to zoom. The camera can't go below the ground, roofs or tree tops. Zoom-out is capped at 2 km, and the centre of the view stays inside the scanned area. Beyond the scan, a flat outer ground fades into haze, so the edge of the data isn't seen. Change `controls.maxDistance` and the `scene.fog` distances in `index.html` to adjust this. The buttons switch to auto-orbit or to following the aircraft or the drone.
 
+**Gamepad or RC transmitter:** plug in a controller and press any button (browsers only show a controller to the page after a button press). The simulator uses the browser Gamepad API, and its status, layout and live stick meters are in the planner's *Settings* tab.
+
+- *Xbox / PlayStation pads* (Mode 2): left stick throttle and yaw, right stick pitch and roll. A takes off (or holds and resumes), B lands, X starts the AUTO mission, Y RTL, RB drops the payload, LB flies faster, D-pad up/down tilts the gimbal, D-pad left/right selects ALT_HOLD/LOITER, View cycles the camera and Menu opens or closes the planner.
+- *RC transmitters in USB joystick mode* (EdgeTX/OpenTX, AETR or TAER): ArduPilot-style. With the throttle at centre the drone holds its height. To arm, hold the throttle down and yaw right for 1.5 s; to disarm on the ground, hold the throttle down and yaw left. If you arm but don't take off, the drone disarms itself after 10 s. If a stick moves the wrong way, tick *rev* next to its meter. The layout and reverse settings are saved in the browser.
+
 **Drone Academy:** click *Drone Academy* (or open `index.html?academy`). A tutorial panel walks students through eight lessons on introductory UAS operations in the EASA open category:
 
 1. The open category: limits, registration, drönarkort, airspace at ESTL.
