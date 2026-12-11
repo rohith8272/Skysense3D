@@ -346,19 +346,20 @@ window.addEventListener('error', function(e) {
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { initVR } from './vr.js';
+import { initVR } from './vr.js?v=__BUILD__';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { initSim } from './drone-sim.js';
-import { initAcademy } from './academy.js';
-import { initEzTrees } from './ez-trees.js';
-import { initInstructor } from './instructor.js';
-import { initGrass } from './grass.js';
-import { initPlaneSim } from './plane-sim.js';
-import { initAtmosphere } from './atmosphere.js';
-import { initBillboardGrass } from './billboard-grass.js';
-import { LOCATIONS, currentLocation, geoToLocal, DEFAULT_LOCATION as DEFAULT_LOC } from './locations.js';
+import { initSim } from './drone-sim.js?v=__BUILD__';
+import { initAcademy } from './academy.js?v=__BUILD__';
+import { initEzTrees } from './ez-trees.js?v=__BUILD__';
+import { initInstructor } from './instructor.js?v=__BUILD__';
+import { initGrass } from './grass.js?v=__BUILD__';
+import { initPlaneSim } from './plane-sim.js?v=__BUILD__';
+import { initAtmosphere } from './atmosphere.js?v=__BUILD__';
+import { initBillboardGrass } from './billboard-grass.js?v=__BUILD__';
+import { LOCATIONS, currentLocation, geoToLocal, DEFAULT_LOCATION as DEFAULT_LOC } from './locations.js?v=__BUILD__';
 const LOC = currentLocation(); // which place to build (?loc=ljungbyhed|copenhagen|geneva)
 
+const BUILD = '__BUILD__'; // replaced with the commit id by the Pages workflow
 // ---- landing-page gate (attached early so a later init error cannot block it) ----
 // Free Flight / Drone Academy load the world once; Home shows this page again without a reload.
 const app = { ready: false, starting: false, pending: null, landing: true };
@@ -488,9 +489,9 @@ async function bin(url) {
   return buf; // the server already decoded it
 }
 async function loadLidar() {
-  const D = LOC.dir, meta = await (await fetch(D + 'meta.json')).json();
-  const [dtmB, ndB, rbB, trB, tex, grassMask] = await Promise.all([bin(D + 'dtm.bin.gz'), bin(D + 'ndsm.bin.gz'), bin(D + 'roofbits.bin.gz'), bin(D + 'trees.bin.gz'),
-    new THREE.TextureLoader().loadAsync(D + 'ground.jpg'), LOC.grassMask ? loadMask(D + 'grass.png') : null]);
+  const D = LOC.dir, V = `?v=${BUILD}`, meta = await (await fetch(D + 'meta.json' + V)).json();
+  const [dtmB, ndB, rbB, trB, tex, grassMask] = await Promise.all([bin(D + 'dtm.bin.gz' + V), bin(D + 'ndsm.bin.gz' + V), bin(D + 'roofbits.bin.gz' + V), bin(D + 'trees.bin.gz' + V),
+    new THREE.TextureLoader().loadAsync(D + 'ground.jpg' + V), LOC.grassMask ? loadMask(D + 'grass.png' + V) : null]);
   const { nx, ny, base, scale } = meta.dtm, d16 = new Int16Array(dtmB.buffer, dtmB.byteOffset, nx * ny), dtm = new Float32Array(nx * ny);
   for (let r = 0; r < ny; r++) { let acc = 0; for (let c = 0; c < nx; c++) { acc += d16[r * nx + c]; dtm[r * nx + c] = base + acc * scale; } }
   let dmin = Infinity; for (const v of dtm) dmin = Math.min(dmin, v);
@@ -505,7 +506,7 @@ async function loadMask(url) { // grayscale PNG, 2 m cells over W x H: where gra
   return (x, z) => { const c = Math.floor((x + W / 2) / 2), r = Math.floor((z + H / 2) / 2); return c >= 0 && r >= 0 && c < w && r < h && m[r * w + c] === 1; };
 }
 async function loadOSM() {
-  if (!LOC.osm) { const r = await fetch(LOC.dir + 'features.json'); if (!r.ok) throw new Error(`${LOC.dir}features.json: HTTP ${r.status}`); return { features: await r.json() }; }
+  if (!LOC.osm) { const r = await fetch(LOC.dir + 'features.json?v=' + BUILD); if (!r.ok) throw new Error(`${LOC.dir}features.json: HTTP ${r.status}`); return { features: await r.json() }; }
   try { const r = await fetch('./osm-ljungbyhed.json'); if (r.ok) { const j = await r.json(); if (j.elements) { log('Using bundled osm-ljungbyhed.json'); return j; } } } catch {}
   try { const c = localStorage.getItem(CACHE_KEY); if (c) { log('Using cached OpenStreetMap data'); return JSON.parse(c); } } catch {}
   const b = `${OSM_BBOX.s},${OSM_BBOX.w},${OSM_BBOX.n},${OSM_BBOX.e}`;

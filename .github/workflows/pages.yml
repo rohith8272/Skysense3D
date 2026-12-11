@@ -25,6 +25,10 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
+      # stamp the commit id into the module and data URLs in index.html, so a browser that loads a new
+      # index.html never runs it with cached modules from an older deploy
+      - name: Stamp build id
+        run: sed -i "s/__BUILD__/${GITHUB_SHA::8}/g" index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
