@@ -97,6 +97,16 @@
   #academy b{color:#e0e8ef} #academy a{color:#C0C0C0} #academy a:hover{color:#FFD700}
   #academy ul,#academy ol{padding-left:18px} #academy li{margin-bottom:2px}
   @media (prefers-reduced-motion:reduce){#academy *{transition:none!important;animation:none!important}}
+  #ffTips{position:fixed;top:12px;right:12px;width:300px;z-index:6;background:linear-gradient(165deg,rgba(10,22,40,.96),rgba(0,31,63,.94));color:#c5d0da;border:1px solid rgba(245,158,11,.18);border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.45);font:12.5px/1.45 system-ui,sans-serif;padding:11px 13px 10px}
+  #ffTips h4{margin:0 0 7px;font-size:13.5px;color:#F59E0B;display:flex;align-items:center;justify-content:space-between}
+  #ffTips h4 button{background:none;border:0;color:#8a9aa8;font-size:17px;line-height:1;cursor:pointer;padding:0 2px} #ffTips h4 button:hover{color:#fff}
+  #ffTips ol{margin:0;padding-left:18px} #ffTips li{margin:0 0 6px} #ffTips li.done{color:#7cf29a} #ffTips li.done::marker{content:'✓  '}
+  #ffTips kbd{display:inline-block;min-width:15px;text-align:center;padding:0 4px;border:1px solid rgba(245,158,11,.35);border-bottom-width:2px;border-radius:4px;background:rgba(0,20,40,.7);color:#fff;font:11px ui-monospace,monospace}
+  #ffTips .pad{margin:2px 0 0;color:#a0b0c0} #ffTips .pad b{color:#7cf29a;font-weight:600}
+  #ffTips .foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:7px;border-top:1px solid rgba(192,192,192,.12);font-size:11.5px}
+  #ffTips .foot label{display:flex;align-items:center;gap:5px;cursor:pointer;color:#a0b0c0}
+  #ffTips .foot button{background:#EA580C;color:#fff;border:0;border-radius:6px;padding:4px 12px;font:600 12px system-ui;cursor:pointer} #ffTips .foot button:hover{background:#F59E0B}
+  @media (max-width:760px){#ffTips{width:auto;left:12px;font-size:12px}}
   #instructor{position:fixed;right:370px;top:12px;width:170px;z-index:5;pointer-events:none}
   #instructor canvas{width:170px;height:220px;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
   #instructor .ibar{display:flex;gap:3px;justify-content:center;margin-top:4px;pointer-events:auto}
@@ -279,6 +289,7 @@
 </div>
 <div id="partLabels" hidden></div>
 <div id="academy" hidden></div>
+<div id="ffTips" hidden role="dialog" aria-label="Getting started"></div>
 <div id="simmap" hidden>
   <div class="mbar"><b>Planner</b><span></span><button id="bHome" title="Back to the home page (Esc)">⌂ Home</button><button id="bDock">⇤ Dock</button><button id="bFit">Fit</button><button id="bCloseMap" title="Collapse to flight data (M)">▾</button></div>
   <div id="simhud" hidden>
@@ -292,7 +303,7 @@
     <div id="modeBtns" title="Flight modes"><button data-fm="TAKEOFF" title="Arm motors and take off (T)">TAKEOFF</button><button data-fm="ALT_HOLD" title="Holds altitude only. The drone drifts.">ALT HOLD</button><button data-fm="LOITER" title="Holds position and altitude">LOITER</button><button data-fm="RTL" title="Return to launch point (H)">RTL</button><button data-fm="AUTO" title="Fly the planned mission (G)">AUTO</button></div>
     <div id="payloadRow" hidden><button id="btnDrop" title="Release the payload (R)">📦 DROP</button><span id="payloadStatus">Payload: attached</span></div>
     <details><summary>Keys</summary>W/S forward/back · A/D left/right · ↑/↓ climb/descend · ←/→ or Q/E yaw · Hold Shift for fast mode<br>
-    T arm and take off · L land · H RTL · G start AUTO mission · Space hold or resume · R drop payload<br>Gamepad or RC transmitter: plug it in and press a button (Settings → Controller)<br>M collapse or open planner · C change camera · B toggle pilot marker · Z/X tilt gimbal · P or Esc back to home page</details>
+    T arm and take off · L land · H RTL · G start AUTO mission · Space hold or resume · R drop payload<br>Gamepad or RC transmitter: plug it in and press a button (Settings → Controller)<br>M collapse or open planner · C change camera · B toggle pilot marker · Z/X tilt gimbal · P or Esc back to home page<br><a href="#" id="ffTipsShow">Show the getting-started card</a></details>
   </div>
   <div class="tabs"><button class="tab" data-tab="check">Pre-flight</button><button class="tab on" data-tab="mission">Mission</button><button class="tab" data-tab="fence">Geofence</button><button class="tab" data-tab="rally">Rally</button><button class="tab" data-tab="easa">Operation</button><button class="tab" data-tab="light">Settings</button></div>
   <div id="mapwrap"><div id="mapGrip" title="Drag to resize"></div><canvas id="mapcv" width="560" height="300"></canvas></div>
@@ -369,6 +380,48 @@ const BUILD = '__BUILD__'; // replaced with the commit id by the Pages workflow
 // ---- landing-page gate (attached early so a later init error cannot block it) ----
 // Free Flight / Drone Academy load the world once; Home shows this page again without a reload.
 const app = { ready: false, starting: false, pending: null, landing: true };
+// Getting-started card (top right) each time Free Flight starts, until "Don't show again" is ticked.
+const ffTips = (() => {
+  const KEY = 'skysense-ff-tips', box = document.getElementById('ffTips');
+  let timer = 0, lastPad = '';
+  const off = () => { try { return localStorage.getItem(KEY) === 'off'; } catch { return false; } };
+  const k = s => `<kbd>${s}</kbd>`;
+  const padHtml = () => {
+    const p = pad?.connected ? pad : null;
+    if (!p) return `<div class="pad">Using a gamepad or an RC transmitter? Plug it in and press a button. The layout and stick check are in Settings → Controller.</div>`;
+    return p.kind === 'rc'
+      ? `<div class="pad">🎮 <b>${p.name}</b> connected (RC transmitter). Throttle centre holds the height. To arm, hold throttle down + yaw right for 1.5 s, then raise the throttle. To disarm on the ground, hold throttle down + yaw left.</div>`
+      : `<div class="pad">🎮 <b>${p.name}</b> connected. ${k('A')} take off · left stick climb and yaw · right stick fly · ${k('B')} land · ${k('Y')} RTL · ${k('X')} AUTO mission · hold ${k('LB')} for fast.</div>`;
+  };
+  function render() {
+    const armed = !!sim?.armed;
+    lastPad = pad?.connected ? pad.id + pad.kind : '';
+    box.innerHTML = `<h4>Getting started <button type="button" data-x title="Close">×</button></h4>
+      <ol>
+        <li data-step1 class="${armed ? 'done' : ''}"><b>Take off:</b> set the flight mode to <b>TAKEOFF</b> in the Operation tab, or press ${k('T')}. The drone climbs to 5 m and holds in LOITER.</li>
+        <li><b>Fly with the keyboard:</b> ${k('W')}${k('S')} forward/back · ${k('A')}${k('D')} left/right · ${k('↑')}${k('↓')} climb/descend · ${k('←')}${k('→')} or ${k('Q')}${k('E')} yaw · hold ${k('Shift')} for fast.<div data-pad>${padHtml()}</div></li>
+        <li><b>Come back:</b> ${k('L')} land · ${k('H')} return to launch · ${k('Space')} hold. ${k('C')} changes the camera and ${k('P')} goes back to the home page. All keys are under Settings → Keys.</li>
+      </ol>
+      <div class="foot"><label><input type="checkbox" data-never${off() ? ' checked' : ''}> Don't show again</label><button type="button" data-ok>Got it</button></div>`;
+  }
+  function show(force) {
+    if (!force && off()) return;
+    render(); box.hidden = false;
+    clearInterval(timer); timer = setInterval(() => { // tick step 1 once airborne, and follow controller plug-in/out
+      if (box.hidden) return clearInterval(timer);
+      const padNow = pad?.connected ? pad.id + pad.kind : '';
+      if (padNow !== lastPad) { lastPad = padNow; box.querySelector('[data-pad]').innerHTML = padHtml(); }
+      box.querySelector('[data-step1]').classList.toggle('done', !!sim?.armed);
+    }, 500);
+  }
+  function hide() { box.hidden = true; clearInterval(timer); }
+  box.addEventListener('click', e => { if (e.target.closest('[data-x],[data-ok]')) hide(); });
+  box.addEventListener('change', e => { if (e.target.matches('[data-never]')) { try { e.target.checked ? localStorage.setItem(KEY, 'off') : localStorage.removeItem(KEY); } catch {} } });
+  box.addEventListener('keydown', e => e.stopPropagation()); // keys typed on the card don't fly the drone
+  document.getElementById('ffTipsShow')?.addEventListener('click', e => { e.preventDefault(); try { localStorage.removeItem(KEY); } catch {} show(true); });
+  return { show, hide, get open() { return !box.hidden; } };
+})();
+window.__ffTips = ffTips;
 function launch(m) {
   const here = LOC.id, pick = app.pick || here;
   if (m === 'academy' && !LOC.academy) { location.href = '?academy'; return; }
@@ -380,6 +433,7 @@ function launch(m) {
 }
 function goHome() {
   if (!app.ready) return;
+  ffTips.hide();
   setMode('orbit');
   const L = document.getElementById('landing'); L.style.display = ''; L.scrollTop = 0; app.landing = true; window.__heroVideo?.(true);
 }
@@ -1080,6 +1134,7 @@ function placeWidgets() {
 let mode = 'orbit'; const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 $('#bHome').onclick = goHome;
 function setMode(m, lesson) {
+  ffTips.hide(); const free = m === 'sim'; // the card is for Free Flight, not the Academy
   if (m === 'academy' && !LOC.academy) { location.href = '?academy' + (lesson != null ? '=' + lesson : ''); return; }
   if (m === 'academy') { if (!sim) return; academy.open(); m = 'sim'; }
   if (m === 'sim' && !sim) return;
@@ -1089,7 +1144,7 @@ function setMode(m, lesson) {
   if (planeSim?.active && m !== 'plane') { planeSim.stop(); }
   mode = m; document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
   controls.autoRotate = m === 'auto'; controls.autoRotateSpeed = 0.6;
-  if (m === 'sim') { sim.start(); placeWidgets(); return; }
+  if (m === 'sim') { sim.start(); placeWidgets(); if (free) ffTips.show(); return; }
   if (m === 'plane') { planeSim.start(); return; }
   const obj = m === 'drone' ? world?.drone : null;
   if (obj) { obj.getWorldPosition(_a); const back = new THREE.Vector3(0, 0, -1).applyQuaternion(obj.quaternion).setY(0).normalize(); controls.target.copy(_a); camera.position.copy(_a).addScaledVector(back, 30).add(new THREE.Vector3(0, 10, 0)); }

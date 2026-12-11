@@ -106,5 +106,6 @@ export function initGamepad({ sim, host }) {
   // the browser does not always send gamepadconnected for a controller that was already there; look again now and then
   setInterval(() => { const has = !!pad(); if (has !== !!host?.querySelector('#padStatus')?.textContent.startsWith('🎮')) render(); }, 1500);
 
-  return { update, get connected() { return !!pad(); }, get id() { return pad()?.id || null; } };
+  return { update, get connected() { return !!pad(); }, get id() { return pad()?.id || null; }, get name() { const gp = pad(); return gp ? short(gp.id) : null; },
+    get kind() { const gp = pad(); return gp ? (profileOf(gp).rests ? 'rc' : 'gamepad') : null; } };
 }
