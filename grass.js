@@ -2,7 +2,7 @@
 // Places blades on open ground near the camera, avoiding buildings, trees, runway.
 // Uses custom ShaderMaterial for natural sway and colour gradients.
 
-export function initGrass({ THREE, scene, gy, nd, NX, NZ, W, H, rw, buildings, roads }) {
+export function initGrass({ THREE, scene, gy, nd, NX, NZ, W, H, rw, buildings, roads, allow }) { // allow(x, z): optional grass mask (cities)
   const qs = new URLSearchParams(location.search);
   if (qs.has('noGrass')) return null;
 
@@ -238,6 +238,7 @@ export function initGrass({ THREE, scene, gy, nd, NX, NZ, W, H, rw, buildings, r
         const row = Math.min(NZ - 1, Math.max(0, Math.floor(wz + halfH)));
         if (nd(col, row) > ND_THR) continue;
         if (rwTest && rwTest(wx, wz)) continue;
+        if (allow && !allow(wx, wz)) continue;
         if (onRoad(wx, wz)) continue;
         if ((col + row) % 2 === 0 && inBuilding(wx, wz)) continue;
 

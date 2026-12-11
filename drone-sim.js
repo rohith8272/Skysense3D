@@ -46,6 +46,9 @@ export const SUBS = {
 export function initSim(ctx) {
   const { THREE, camera, controls, scene, world, toLocal, mapImage } = ctx;
   const W = ctx.W, H = ctx.H, V3 = THREE.Vector3, $ = s => document.querySelector(s), rad = Math.PI / 180;
+  const LOC = ctx.loc || {}; // the place (locations.js): home pad, heading and airspace where there is no runway
+  // main axis of the place: along the runway, else the location's heading (compass degrees; x east, z south)
+  const axisU = () => world.rw ? world.rw.u : [Math.sin((LOC.heading || 0) * rad), -Math.cos((LOC.heading || 0) * rad)];
   const drone = world.drone;
   const P = Object.fromEntries(PARAMS.map(p => [p.n, p.def]));
   const LOITER = { h: 12.5, up: 2.5, down: 2.5, yaw: 90, acc: 5, tilt: 30 }, FAST = { h: 17, up: 5, down: 4, yaw: 120, acc: 8, tilt: 30 };
@@ -76,7 +79,7 @@ export function initSim(ctx) {
 
   // ---- local metres <-> WGS84
   function fromLocal(x, z) {
-    let lat = 56.0787 - z / 111320, lon = 13.2326 + x / (111320 * Math.cos(lat * rad));
+    let lat = (LOC.lat ?? 56.0787) - z / 111320, lon = (LOC.lon ?? 13.2326) + x / (111320 * Math.cos(lat * rad));
     for (let i = 0; i < 6; i++) {
       const [x0, z0] = toLocal(lat, lon), e = 1e-5, [x1, z1] = toLocal(lat + e, lon), [x2, z2] = toLocal(lat, lon + e);
       const a = (x1 - x0) / e, b = (x2 - x0) / e, c = (z1 - z0) / e, d = (z2 - z0) / e, det = a * d - b * c, ex = x - x0, ez = z - z0;
@@ -111,8 +114,9 @@ export function initSim(ctx) {
     g.putImageData(img, 0, 0); return bufCanvas;
   }
 
-  // ---- default home: open ground beside the runway, away from buildings where possible
-  {
+  // ---- default home: open ground beside the runway, away from buildings where possible; in a city, the location's pad
+  if (!world.rw) { const [hx, hz] = LOC.home || [0, 0]; S.home.set(hx, 0, hz); S.home.y = homeGround(); }
+  else {
     const { A, u, L } = world.rw, n = [-u[1], u[0]]; let best = null, bestScore = -1;
     for (let r = 60; r < 420; r += 15) for (const sgn of [1, -1]) for (let a = 0.3; a <= 0.7; a += 0.05) {
       const x = A[0] + u[0] * L * a + n[0] * r * sgn, z = A[1] + u[1] * L * a + n[1] * r * sgn;
@@ -124,7 +128,7 @@ export function initSim(ctx) {
   }
   // demo mission: a 300 m box beside home along the runway
   function demoMission() {
-    S.wp = []; const { u } = world.rw, n = [-u[1], u[0]], side = (S.home.x - world.rw.A[0]) * n[0] + (S.home.z - world.rw.A[1]) * n[1] > 0 ? 1 : -1;
+    S.wp = []; const u = axisU(), n = [-u[1], u[0]], side = !world.rw ? 1 : (S.home.x - world.rw.A[0]) * n[0] + (S.home.z - world.rw.A[1]) * n[1] > 0 ? 1 : -1;
     for (const [a, b, alt] of [[150, 0, 40], [150, 150, 50], [-150, 150, 50], [-150, 0, 40]]) {
       const x = S.home.x + u[0] * a + n[0] * b * side, z = S.home.z + u[1] * a + n[1] * b * side;
       if (Math.abs(x) < W / 2 - 20 && Math.abs(z) < H / 2 - 20) S.wp.push({ x, z, alt, speed: P.WP_SPD });
@@ -389,7 +393,7 @@ export function initSim(ctx) {
     placeHome();
     S.pos.set(S.home.x, S.home.y + bottom(), S.home.z); S.vel.set(0, 0, 0); S.acc.set(0, 0, 0); S.tilt.set(0, 1, 0);
     S.armed = false; S.mode = 'DISARMED'; S.mission = false; S.paused = false; S.crashT = 0; S.breach = 0;
-    const { u } = world.rw; S.yaw = Math.atan2(u[0], u[1]); updateButtons();
+    const u = axisU(); S.yaw = Math.atan2(u[0], u[1]); updateButtons();
     resetPayload();
   }
   function takeoff() {
@@ -916,7 +920,7 @@ export function initSim(ctx) {
     const R = [], add = (lvl, title, text) => R.push({ lvl, title, text }), hg = homeGround();
     const cls = CLASSES[S.easa.cls], sub = S.easa.sub, need = sub === 'A3' ? 150 : sub === 'A2' ? 30 : 0;
     add(cls.subs.includes(sub) ? 'ok' : 'fail', 'Class and subcategory', `${S.easa.cls} can fly in ${cls.subs.join(' or ')}. You selected ${sub}: ${SUBS[sub].text}`);
-    add('warn', 'Airspace: Ljungbyhed (ESTL)', 'This area is within 5 km of the runway. You need permission from air traffic services, or you must fly under the conditions of the local UAS zone (TFHS Ljungbyhed). Check LFV Drönarkarta and NOTAMs before every flight.');
+    add('warn', ...(LOC.airspace || ['Airspace: Ljungbyhed (ESTL)', 'This area is within 5 km of the runway. You need permission from air traffic services, or you must fly under the conditions of the local UAS zone (TFHS Ljungbyhed). Check LFV Drönarkarta and NOTAMs before every flight.']));
     if (!S.wp.length) { add('fail', 'Mission', 'No waypoints yet.'); return R; }
     // height above ground along the route (120 m from the closest point of the earth's surface)
     let maxAGL = 0, worst = null, minBld = 1e9, worstB = null, maxD = 0, rtlClear = 1e9;

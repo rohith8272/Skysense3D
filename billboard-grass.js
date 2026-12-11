@@ -3,7 +3,7 @@
 // A Lambert material keeps the scene lighting, fog and shadows; the vertex shader adds wind sway.
 // The patch follows the home point when the user moves it.
 
-export function initBillboardGrass({ THREE, scene, gy, surface, rw, center }) {
+export function initBillboardGrass({ THREE, scene, gy, surface, rw, center, allow }) { // allow(x, z): optional grass mask (cities)
   const qs = new URLSearchParams(location.search);
   if (qs.has('noGrass') || qs.has('noBillboards')) return null;
 
@@ -85,6 +85,7 @@ export function initBillboardGrass({ THREE, scene, gy, surface, rw, center }) {
         const x = ccx + (r() - 0.5) * 2.4, z = ccz + (r() - 0.5) * 2.4;
         if (Math.hypot(x - x0, z - z0) < R0) continue;
         if (rwTest && rwTest(x, z)) continue;
+        if (allow && !allow(x, z)) continue;
         const y = gy(x, z); if (surface(x, z) - y > 0.6) continue; // no grass on roofs, under trees or on objects
         const hgt = 0.32 + r() * 0.42 + (1 - edge) * 0.12, wid = hgt * (1.15 + r() * 0.5);
         p.set(x, y - 0.03, z); s.set(wid, hgt, wid); m4.compose(p, q, s); im.setMatrixAt(n, m4);

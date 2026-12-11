@@ -58,6 +58,16 @@ way["highway"](56.0665,13.1915,56.0910,13.2737);way["aeroway"="runway"](56.0665,
 
 Tasks are checked automatically from what happens in the simulator. Each one has a *Skip* button. Quizzes must be answered correctly to go on. Progress is saved in the browser's localStorage.
 
+**Locations:** Free Flight can start in three places. Pick one on the home page, or open the page with `?loc=<id>&fly`:
+
+| Location | `?loc=` | Area | Data |
+|---|---|---|---|
+| Ljungbyhed ESTL, Sweden | `ljungbyhed` (default) | 5 × 2.5 km | Lantmäteriet 2025 laser scan, OpenStreetMap |
+| Copenhagen, Søerne and Nørrebro | `copenhagen` | 1.5 × 1.5 km | GeoDanmark / BBR / DHM with LoD2 roofs, Københavns Kommune, via Copenhagen Twin |
+| Geneva, city centre and the lake | `geneva` | 4 × 4.8 km | swisstopo terrain, aerial photo and buildings, SITG trees, via Slop Geneva |
+
+Each place has its own home pad, airspace note in the pre-flight check and credits. The Drone Academy lessons are written for Ljungbyhed, so the Academy (and the tutorial buttons) always open there. The city data is converted by `tools/locations/` into the same layers as `lidar/`; see [locations/README.md](locations/README.md) for sources, licences and how to rebuild it.
+
 **Free Flight:** click *Free Flight* on the home page (or open the page with `?fly`; `?academy` opens the Drone Academy). The drone waits on a yellow home pad in a patch of grass beside the runway, with the remote pilot next to it. The planner opens with the flight data at the top (HUD and quick values, like the Flight Data screen in Mission Planner), then the map and tabs. **M** or ▾ collapses the planner to the flight data only. *⌂ Home*, **P** or **Esc** goes back to the home page.
 
 | Key | Action |

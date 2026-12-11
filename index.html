@@ -141,12 +141,21 @@
   #landing .logo span{background:linear-gradient(135deg,#F59E0B,#EA580C);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
   #landing .sub{font-size:clamp(14px,min(2.2vw,2.5vh),18px);color:#8a99a8;margin:0 auto clamp(14px,3vh,28px);line-height:1.5;max-width:560px}
   #landing .ctas{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:clamp(16px,3.5vh,36px)}
+  #landing .pickLabel{font:600 11px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a8a98;margin:0 0 6px}
+  #landing .locs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:520px;margin:0 auto clamp(12px,2.2vh,20px);min-height:58px}
+  #landing .loc{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid rgba(245,158,11,.14);background:rgba(0,20,40,.45);color:#c5d0da;cursor:pointer;font:12px system-ui,sans-serif;transition:border-color .2s,background .2s,box-shadow .2s}
+  #landing .loc .ic{font-size:15px;line-height:1.2}
+  #landing .loc b{color:#e8eef2;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  #landing .loc small{color:#7a8a98;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  #landing .loc:hover{border-color:rgba(245,158,11,.4)}
+  #landing .loc.on{border-color:#F59E0B;background:rgba(245,158,11,.12);box-shadow:0 0 0 1px rgba(245,158,11,.35),0 4px 18px rgba(234,88,12,.18)}
+  #landing .loc:focus-visible{outline:2px solid #FFD700;outline-offset:2px}
   #landing .launch{font:700 clamp(14px,2vh,16px) system-ui,sans-serif;background:linear-gradient(135deg,#EA580C,#F59E0B);color:#fff;border:1px solid #EA580C;border-radius:10px;padding:clamp(10px,1.8vh,15px) clamp(24px,4vw,44px);cursor:pointer;box-shadow:0 4px 24px rgba(234,88,12,.35),inset 0 1px 0 rgba(255,255,255,.15);transition:box-shadow .3s,transform .2s,background .2s;letter-spacing:.01em}
   #landing .launch:hover{box-shadow:0 8px 32px rgba(234,88,12,.5),inset 0 1px 0 rgba(255,255,255,.2);transform:translateY(-2px)}
   #landing .launch.alt{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.5);color:#F59E0B;box-shadow:none}
   #landing .launch.alt:hover{background:rgba(245,158,11,.18);box-shadow:0 4px 18px rgba(245,158,11,.2)}
   #landing .launch:focus-visible{outline:2px solid #FFD700;outline-offset:3px}
-  #landing .hero{width:min(100%,920px,max(300px,calc((94vh - 600px) * 16 / 9)));width:min(100%,920px,max(300px,calc((94dvh - 600px) * 16 / 9)));aspect-ratio:16/9;margin:0 auto clamp(16px,3.5vh,36px);border-radius:12px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.5),0 0 0 1px rgba(245,158,11,.1);position:relative}
+  #landing .hero{width:min(100%,920px,max(300px,calc((94vh - 690px) * 16 / 9)));width:min(100%,920px,max(300px,calc((94dvh - 690px) * 16 / 9)));aspect-ratio:16/9;margin:0 auto clamp(16px,3.5vh,36px);border-radius:12px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.5),0 0 0 1px rgba(245,158,11,.1);position:relative}
   #landing .hero video{display:block;width:100%;height:100%;object-fit:cover;background:#0A1628}
   #heroPlay{position:absolute;right:10px;bottom:10px;z-index:1;width:32px;height:32px;border-radius:50%;border:1px solid rgba(245,158,11,.45);background:rgba(10,22,40,.6);color:#F59E0B;font:12px system-ui,sans-serif;cursor:pointer;opacity:.55;transition:opacity .2s,background .2s;backdrop-filter:blur(4px)}
   #landing .hero:hover #heroPlay,#heroPlay:focus-visible{opacity:1} #heroPlay:hover{background:rgba(234,88,12,.35)}
@@ -165,6 +174,7 @@
     #landing .intro{grid-area:intro;text-align:left}
     #landing .intro .sub{margin-left:0}
     #landing .intro .ctas{justify-content:flex-start;margin-bottom:0}
+    #landing .intro .locs{margin-left:0}
     #landing .hero{grid-area:hero;width:min(100%,max(320px,calc((92vh - 330px) * 16 / 9)));width:min(100%,max(320px,calc((92dvh - 330px) * 16 / 9)));margin:0 0 clamp(18px,4vh,40px) auto}
     #landing .features{grid-area:feat;max-width:none;width:100%}
     #landing .foot{grid-area:foot}
@@ -207,9 +217,11 @@
     <div class="badge">Open Beta</div>
     <div class="logo">Sky<span>Sense3D</span></div>
     <div class="sub">The drone training simulator that runs in your browser. Plan missions, fly in 3D, learn the rules — no downloads required.</div>
+    <div class="pickLabel">Location for Free Flight</div>
+    <div class="locs" id="locPicker" role="group" aria-label="Location for Free Flight"></div>
     <div class="ctas">
       <button class="launch" id="btnFree" data-launch="sim">▶ Free Flight</button>
-      <button class="launch alt" id="btnAcademy" data-launch="academy">🎓 Drone Academy</button>
+      <button class="launch alt" id="btnAcademy" data-launch="academy" title="The lessons take place at Ljungbyhed ESTL">🎓 Drone Academy</button>
     </div>
     </div>
     <div class="hero">
@@ -237,8 +249,9 @@
       <div class="feat"><div class="ic">🎓</div><h3>Drone Academy</h3><p>Eight interactive lessons teach open-category regulations, flight modes and mission planning with tasks and quizzes built in.</p></div>
     </div>
     <div class="foot">
-      Terrain data © Lantmäteriet (CC BY 4.0) ·
-      Buildings and roads © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL)
+      Terrain data © Lantmäteriet (CC BY 4.0), Klimadatastyrelsen / GeoDanmark, swisstopo ·
+      Buildings and roads © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) ·
+      City data via <a href="https://github.com/martincollignon/copenhagen-twin" target="_blank" rel="noopener">Copenhagen Twin</a> and <a href="https://github.com/emmanpi/slop-geneva" target="_blank" rel="noopener">Slop Geneva</a> (MIT)
     </div>
   </div>
 </div>
@@ -305,8 +318,8 @@
   <div class="pane" data-pane="light" hidden>
     <div class="mrow"><label><input type="checkbox" id="payloadEnable"> Carry a droppable payload box</label></div>
     <div class="mrow" style="color:#7a8a98">When on, a cargo box hangs under the drone. Release it in flight with the DROP button or the R key.</div>
-    <div id="creditsInline" class="mrow" style="color:#6a7a88;font-size:11px;line-height:1.5;margin-top:12px">Elevation, roofs, trees &amp; ground: Laserdata Nedladdning, skog ©Lantmäteriet (CC BY 4.0), processed ·
-      Buildings &amp; roads © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) ·
+    <div id="creditsInline" class="mrow" style="color:#6a7a88;font-size:11px;line-height:1.5;margin-top:12px"><span id="creditsData">Elevation, roofs, trees &amp; ground: Laserdata Nedladdning, skog ©Lantmäteriet (CC BY 4.0), processed ·
+      Buildings &amp; roads © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</span> ·
       <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> · trees near the camera by <a href="https://www.eztree.dev" target="_blank" rel="noopener">EZ-Tree</a> (MIT) ·
       M300 RTK model (<a href="models/LICENSE-matrice_300_rtk.txt" target="_blank" rel="noopener">Apache 2.0</a>) ·
       after <a href="https://github.com/mrdoob/slop-newyork" target="_blank" rel="noopener">Slop New York</a></div>
@@ -343,11 +356,16 @@ import { initGrass } from './grass.js';
 import { initPlaneSim } from './plane-sim.js';
 import { initAtmosphere } from './atmosphere.js';
 import { initBillboardGrass } from './billboard-grass.js';
+import { LOCATIONS, currentLocation, geoToLocal, DEFAULT_LOCATION as DEFAULT_LOC } from './locations.js';
+const LOC = currentLocation(); // which place to build (?loc=ljungbyhed|copenhagen|geneva)
 
 // ---- landing-page gate (attached early so a later init error cannot block it) ----
 // Free Flight / Drone Academy load the world once; Home shows this page again without a reload.
 const app = { ready: false, starting: false, pending: null, landing: true };
 function launch(m) {
+  const here = LOC.id, pick = app.pick || here;
+  if (m === 'academy' && !LOC.academy) { location.href = '?academy'; return; }
+  if (m === 'sim' && pick !== here) { location.href = pick === DEFAULT_LOC ? '?fly' : `?loc=${pick}&fly`; return; }
   document.getElementById('landing').style.display = 'none'; app.landing = false; window.__heroVideo?.(false);
   if (app.ready) { setMode(m); return; }
   app.pending = m;
@@ -359,11 +377,20 @@ function goHome() {
   const L = document.getElementById('landing'); L.style.display = ''; L.scrollTop = 0; app.landing = true; window.__heroVideo?.(true);
 }
 document.querySelectorAll('#landing [data-launch]').forEach(b => b.addEventListener('click', () => launch(b.dataset.launch)));
+{ // the place for Free Flight; the world loads once per place, so picking another place reloads into it
+  const box = document.getElementById('locPicker'); app.pick = LOC.id;
+  for (const L of Object.values(LOCATIONS)) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'loc' + (L.id === LOC.id ? ' on' : ''); b.dataset.loc = L.id; b.title = L.blurb;
+    b.setAttribute('aria-pressed', L.id === LOC.id); b.innerHTML = `<span class="ic">${L.icon}</span><b>${L.name}</b><small>${L.place}</small>`;
+    b.onclick = () => { app.pick = L.id; box.querySelectorAll('.loc').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
+    box.appendChild(b);
+  }
+}
 
 // ---------------------------------------------------------------- frame
 // Local frame is SWEREF 99 TM: x = E - 390000, z = 6216250 - N (metres). The LiDAR grids cover
 // E 387500–392500, N 6215000–6217500 (Lantmäteriet tiles 62150_3875 and 62150_3900).
-const XC = 390000, NC = 6216250, W = 5000, H = 2500;
+const XC = 390000, NC = 6216250, W = LOC.W, H = LOC.H; // XC/NC: the SWEREF 99 TM frame of Ljungbyhed
 const OSM_BBOX = { s: 56.0665, w: 13.1915, n: 56.0910, e: 13.2737 };
 const OVERPASS = [
   'https://overpass-api.de/api/interpreter',
@@ -386,11 +413,12 @@ function wgs84ToSweref(lat, lon) { // Gauss–Krüger, GRS80, as published by La
   const E = k0 * ah * (eta + b1 * Math.cos(2 * xi) * Math.sinh(2 * eta) + b2 * Math.cos(4 * xi) * Math.sinh(4 * eta) + b3 * Math.cos(6 * xi) * Math.sinh(6 * eta) + b4 * Math.cos(8 * xi) * Math.sinh(8 * eta)) + FE;
   return [E, N];
 }
-const toLocal = (lat, lon) => { const [E, N] = wgs84ToSweref(lat, lon); return [E - XC, NC - N]; };
+const toLocal = LOC.geo ? (lat, lon) => geoToLocal(LOC, lat, lon) : (lat, lon) => { const [E, N] = wgs84ToSweref(lat, lon); return [E - XC, NC - N]; };
 const inBounds = (p, m = 0) => Math.abs(p[0]) <= W / 2 - m && Math.abs(p[1]) <= H / 2 - m;
 
 // ---------------------------------------------------------------- utils
 const $ = s => document.querySelector(s);
+document.title = `SkySense3D – ${LOC.name}`; $('#creditsData').innerHTML = LOC.credits;
 let _loadPct = 0;
 function log(msg, pct) { const li = document.createElement('li'); li.textContent = msg; $('#log').appendChild(li); if (pct != null) { _loadPct = pct; $('#loadBar i').style.width = pct + '%'; } $('#loadStep').textContent = msg; return li; }
 let seed = 1234567;
@@ -460,16 +488,24 @@ async function bin(url) {
   return buf; // the server already decoded it
 }
 async function loadLidar() {
-  const meta = await (await fetch('lidar/meta.json')).json();
-  const [dtmB, ndB, rbB, trB, tex] = await Promise.all([bin('lidar/dtm.bin.gz'), bin('lidar/ndsm.bin.gz'), bin('lidar/roofbits.bin.gz'), bin('lidar/trees.bin.gz'),
-    new THREE.TextureLoader().loadAsync('lidar/ground.jpg')]);
+  const D = LOC.dir, meta = await (await fetch(D + 'meta.json')).json();
+  const [dtmB, ndB, rbB, trB, tex, grassMask] = await Promise.all([bin(D + 'dtm.bin.gz'), bin(D + 'ndsm.bin.gz'), bin(D + 'roofbits.bin.gz'), bin(D + 'trees.bin.gz'),
+    new THREE.TextureLoader().loadAsync(D + 'ground.jpg'), LOC.grassMask ? loadMask(D + 'grass.png') : null]);
   const { nx, ny, base, scale } = meta.dtm, d16 = new Int16Array(dtmB.buffer, dtmB.byteOffset, nx * ny), dtm = new Float32Array(nx * ny);
   for (let r = 0; r < ny; r++) { let acc = 0; for (let c = 0; c < nx; c++) { acc += d16[r * nx + c]; dtm[r * nx + c] = base + acc * scale; } }
   let dmin = Infinity; for (const v of dtm) dmin = Math.min(dmin, v);
   for (let i = 0; i < dtm.length; i++) dtm[i] -= dmin; // world y = 0 at the lowest ground
-  return { meta, dtm, ndsm: ndB, roofbits: rbB, trees: new Int16Array(trB.buffer, trB.byteOffset, trB.byteLength >> 1), tex, base0: dmin };
+  return { meta, dtm, ndsm: ndB, roofbits: rbB, trees: new Int16Array(trB.buffer, trB.byteOffset, trB.byteLength >> 1), tex, base0: dmin, grassMask };
+}
+async function loadMask(url) { // grayscale PNG, 2 m cells over W x H: where grass may grow
+  const img = await new THREE.ImageLoader().loadAsync(url), cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+  const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, img.width, img.height).data, m = new Uint8Array(img.width * img.height); for (let i = 0; i < m.length; i++) m[i] = d[i * 4] > 127;
+  const w = img.width, h = img.height;
+  return (x, z) => { const c = Math.floor((x + W / 2) / 2), r = Math.floor((z + H / 2) / 2); return c >= 0 && r >= 0 && c < w && r < h && m[r * w + c] === 1; };
 }
 async function loadOSM() {
+  if (!LOC.osm) { const r = await fetch(LOC.dir + 'features.json'); if (!r.ok) throw new Error(`${LOC.dir}features.json: HTTP ${r.status}`); return { features: await r.json() }; }
   try { const r = await fetch('./osm-ljungbyhed.json'); if (r.ok) { const j = await r.json(); if (j.elements) { log('Using bundled osm-ljungbyhed.json'); return j; } } } catch {}
   try { const c = localStorage.getItem(CACHE_KEY); if (c) { log('Using cached OpenStreetMap data'); return JSON.parse(c); } } catch {}
   const b = `${OSM_BBOX.s},${OSM_BBOX.w},${OSM_BBOX.n},${OSM_BBOX.e}`;
@@ -489,6 +525,11 @@ async function loadOSM() {
 function parseOSM(osm) {
   const F = { buildings: [], roads: [], runways: [] };
   if (!osm) return F;
+  if (osm.features) { // a city pack: footprints and roads already in local metres
+    osm.features.buildings.forEach((b, i) => F.buildings.push({ t: { building: 'yes', ...(b.levels ? { 'building:levels': String(b.levels) } : {}) }, pts: b.pts, holes: b.holes, id: i + 1, wall: b.wall, roof: b.roof }));
+    for (const r of osm.features.roads) F.roads.push({ t: { highway: r.highway }, pts: r.pts });
+    return F;
+  }
   const add = (t, pts, closed, id) => {
     if (pts.length < 2) return;
     if (closed && pts.length > 3) pts = pts.slice(0, -1);
@@ -512,7 +553,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(), SKY = C('#c4d6e4');
-scene.background = SKY; scene.fog = new THREE.Fog(SKY, 1400, 4600); // haze hides the edges of the 5 x 2.5 km scan
+scene.background = SKY; scene.fog = new THREE.Fog(SKY, ...(LOC.fog || [1400, 4600])); // haze hides the edges of the mapped area
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 1, 9000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.48; controls.minDistance = 6; controls.maxDistance = 2000; // zoom-out limit: together with the fog, the edge of the scanned area is never seen
@@ -547,7 +588,7 @@ function build(L, osm) {
   };
 
   // --- terrain, textured with the LiDAR-intensity ground image
-  const SX = 1000, SZ = 500, tg = new THREE.PlaneGeometry(W, H, SX, SZ); tg.rotateX(-Math.PI / 2);
+  const SX = Math.round(W / 5), SZ = Math.round(H / 5), tg = new THREE.PlaneGeometry(W, H, SX, SZ); tg.rotateX(-Math.PI / 2);
   const tp = tg.attributes.position; let edgeMin = Infinity;
   for (let i = 0; i < tp.count; i++) { const y = gy(tp.getX(i), tp.getZ(i)); tp.setY(i, y); }
   for (let ix = 0; ix <= SX; ix++) edgeMin = Math.min(edgeMin, tp.getY(ix), tp.getY(SZ * (SX + 1) + ix));
@@ -567,7 +608,7 @@ function build(L, osm) {
   skirt.position.y = edgeMin - 0.4; scene.add(skirt);
 
   // --- roof fitting from the nDSM
-  const nd = (c, r) => ndsm[r * NX + c] * 0.12, rbit = (c, r) => (roofbits[r * RB + (c >> 3)] >> (7 - (c & 7))) & 1;
+  const NDS = L.meta.ndsm.scale ?? 0.12, nd = (c, r) => ndsm[r * NX + c] * NDS, rbit = (c, r) => (roofbits[r * RB + (c >> 3)] >> (7 - (c & 7))) & 1;
   function samples(pts, o) {
     const bb = bbox2(pts), S = [];
     const c0 = Math.max(0, Math.floor(bb.x0 + W / 2)), c1 = Math.min(NX - 1, Math.floor(bb.x1 + W / 2)), r0 = Math.max(0, Math.floor(bb.z0 + H / 2)), r1 = Math.min(NZ - 1, Math.floor(bb.z1 + H / 2));
@@ -666,10 +707,12 @@ function build(L, osm) {
       if (o && rect > 0.72 && area < 400 && area >= 45) { kind = 'gable'; rise = Math.min(5, Math.max(1.6, o.lv * 0.42)); }
     }
     const big = area > 500 || ['industrial', 'hangar', 'warehouse', 'school', 'commercial', 'retail', 'apartments'].includes(type);
-    const wallCol = big ? pick(WALLS_BIG, h) : pick(WALLS, h), roofCol = kind === 'flat' ? pick(ROOF_FLAT, h >>> 3) : pick(ROOFS, h >>> 3);
+    const wallCol = b.wall ? C(b.wall) : big ? pick(WALLS_BIG, h) : pick(WALLS, h), roofCol = b.roof ? C(b.roof) : kind === 'flat' ? pick(ROOF_FLAT, h >>> 3) : pick(ROOFS, h >>> 3); // measured colours in the city packs
     const base = g0 - 0.6, top = gavg + wall;
     try {
-      const eg = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], -p[1]))), { depth: top - base, bevelEnabled: false });
+      const shape = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], -p[1])));
+      for (const hole of b.holes || []) if (hole.length >= 3) shape.holes.push(new THREE.Path(hole.map(p => new THREE.Vector2(p[0], -p[1]))));
+      const eg = new THREE.ExtrudeGeometry(shape, { depth: top - base, bevelEnabled: false });
       eg.rotateX(-Math.PI / 2); eg.translate(0, base, 0); bAcc.addGeometry(eg, ny => ny > 0.5 ? roofCol : wallCol); eg.dispose();
     } catch { continue; }
     if (area < 3000) addWindows(pts, gavg, wall, h);
@@ -690,7 +733,7 @@ function build(L, osm) {
   for (let i = 0; i < T.length; i += 4) {
     const x = T[i] / 10, z = T[i + 1] / 10, h = T[i + 2] / 10, r = T[i + 3] / 10;
     if (inAnyBuilding(x, z) || inAnyBuilding(x + 1, z) || inAnyBuilding(x - 1, z) || inAnyBuilding(x, z + 1) || inAnyBuilding(x, z - 1)) continue;
-    ((r / h < 0.2 && h > 8) || hash(i) % 5 === 0 ? con : bro).push([x, z, h, r]);
+    ((r / h < 0.2 && h > 8) || (!LOC.geo && hash(i) % 5 === 0) ? con : bro).push([x, z, h, r]); // city registers are mostly limes and maples
   }
   const treeMat = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true });
   const trunk = (top) => new THREE.CylinderGeometry(0.04, 0.06, top, 5).translate(0, top / 2, 0).toNonIndexed();
@@ -718,7 +761,7 @@ function build(L, osm) {
     const o = { d, cum, len: cum[cum.length - 1], k0: key(seg[0]), k1: key(seg[seg.length - 1]), hw: r.t.highway }; if (o.len < 10) continue;
     for (const k of [o.k0, o.k1]) (nodes.get(k) || nodes.set(k, []).get(k)).push(o); roads.push(o);
   }
-  { // --- road surface strips draped over the terrain
+  if (LOC.osm) { // --- road surface strips draped over the terrain (the city ground images already show their streets)
     const roadWidth = { trunk: 7, primary: 6.5, secondary: 6, tertiary: 5.5, unclassified: 4.5, residential: 4, living_street: 3.5 };
     // shared asphalt texture painted on canvas
     const TW = 128, TH = 512, tc = document.createElement('canvas'); tc.width = TW; tc.height = TH;
@@ -886,7 +929,7 @@ function build(L, osm) {
     else { A = r.pts[0]; B = r.pts[r.pts.length - 1]; }
     return { A, B, L: Math.hypot(B[0] - A[0], B[1] - A[1]), ref: r.t.ref || '' };
   }).filter(r => r && r.L > 300).sort((a, b) => b.L - a.L)[0]
-    || { A: [-2450, -1150], B: [-650, -326], L: Math.hypot(1800, 824), ref: '' }; // fallback: main runway traced from the laser-intensity image
+    || (LOC.runway ? { A: [-2450, -1150], B: [-650, -326], L: Math.hypot(1800, 824), ref: '' } : null); // fallback: Ljungbyhed's main runway traced from the laser-intensity image
   if (rw) {
     rwyL = rw.L; rwyRef = rw.ref;
     plane = new THREE.Group();
@@ -951,9 +994,9 @@ function build(L, osm) {
     for (const p of nightLights) p.material.opacity = f;
     winLit.material.color.set('#2a3238').lerp(C('#ffcf7a'), f); winDark.material.color.set('#262c31').multiplyScalar(1 - 0.6 * f);
   };
-  const ru = [(rw.B[0] - rw.A[0]) / rw.L, (rw.B[1] - rw.A[1]) / rw.L];
+  const ru = rw ? [(rw.B[0] - rw.A[0]) / rw.L, (rw.B[1] - rw.A[1]) / rw.L] : null;
   const surface = (x, z) => { const c = Math.min(NX - 1, Math.max(0, Math.floor(x + W / 2))), r = Math.min(NZ - 1, Math.max(0, Math.floor(z + H / 2))); return gy(x, z) + nd(c, r); };
-  world = { update(dt, t, simOn) { updateCars(dt); updatePlane(dt, t); if (!simOn) updateDrone(dt, t); }, gy, nd, NX, NZ, surface, rotors, setNight, resyncPlane, base0: L.base0, rw: { A: rw.A, u: ru, L: rw.L }, plane, drone, treeGroups, buildings: [...osmB, ...lidarB].map(b => b.pts), roads, skipPlane(u) { pu = u; }, stats: { kinds: world_kinds, osm: osmB.length, lidar: lidarB.length, measured, guessed, trees: con.length + bro.length, cars: NCAR } };
+  world = { update(dt, t, simOn) { updateCars(dt); updatePlane(dt, t); if (!simOn) updateDrone(dt, t); }, gy, nd, NX, NZ, surface, rotors, setNight, resyncPlane, base0: L.base0, rw: rw ? { A: rw.A, u: ru, L: rw.L } : null, grassMask: L.grassMask, plane, drone, treeGroups, buildings: [...osmB, ...lidarB].map(b => b.pts), roads, skipPlane(u) { pu = u; }, stats: { kinds: world_kinds, osm: osmB.length, lidar: lidarB.length, measured, guessed, trees: con.length + bro.length, cars: NCAR } };
   window.__world = world;
 }
 
@@ -1029,7 +1072,8 @@ function placeWidgets() {
 // placeWidgets is called once after init; no MutationObserver needed
 let mode = 'orbit'; const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 $('#bHome').onclick = goHome;
-function setMode(m) {
+function setMode(m, lesson) {
+  if (m === 'academy' && !LOC.academy) { location.href = '?academy' + (lesson != null ? '=' + lesson : ''); return; }
   if (m === 'academy') { if (!sim) return; academy.open(); m = 'sim'; }
   if (m === 'sim' && !sim) return;
   if (m === 'plane' && !planeSim) return;
@@ -1045,7 +1089,7 @@ function setMode(m) {
 }
 
 // ---------------------------------------------------------------- sun, moon, time of day (Ljungbyhed 56.08 N 13.23 E)
-const LAT = 56.08, LON = 13.23, rad = Math.PI / 180;
+const LAT = LOC.lat, LON = LOC.lon, rad = Math.PI / 180;
 function solar(dateUTC) { // NOAA approximation, returns elevation & azimuth (deg, azimuth from north clockwise)
   const jd = dateUTC / 864e5 + 2440587.5, T = (jd - 2451545) / 36525;
   const L0 = (280.46646 + T * (36000.76983 + T * 0.0003032)) % 360, M = 357.52911 + T * (35999.05029 - 0.0001537 * T), e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
@@ -1114,7 +1158,7 @@ function markerTex() { const c = document.createElement('canvas'); c.width = 128
   g.fillStyle = 'rgba(20,28,34,.85)'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 6; g.stroke();
   g.fillStyle = '#fff'; g.font = 'bold 40px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('360°', 64, 66); return new THREE.CanvasTexture(c); }
 async function loadPanos() {
-  let list = [];
+  let list = []; if (LOC.id !== 'ljungbyhed') return;
   try { const r = await fetch('./panos/panos.json'); if (r.ok) list = await r.json(); } catch {}
   const tex = markerTex();
   for (const p of list) {
@@ -1199,24 +1243,24 @@ function keepAboveGround() {
 }
 async function start() {
   try {
-    log('Loading terrain, roofs and trees from laser scan …', 5);
+    log(`Loading ${LOC.name}: terrain, roofs and trees …`, 5);
     const [L, osm] = await Promise.all([loadLidar(), loadOSM()]);
-    log(osm ? `OpenStreetMap: ${osm.elements.length.toLocaleString()} features` : 'OpenStreetMap unavailable; using laser-scan buildings only', 40);
+    log(osm?.features ? `${osm.features.buildings.length.toLocaleString()} buildings, ${osm.features.roads.length.toLocaleString()} roads` : osm ? `OpenStreetMap: ${osm.elements.length.toLocaleString()} features` : 'OpenStreetMap unavailable; using laser-scan buildings only', 40);
     log('Building scene …', 50); await new Promise(r => setTimeout(r, 30));
     build(L, osm); applyLight(); loadPanos();
     log('Starting drone simulation …', 70);
-    sim = initSim({ THREE, camera, controls, scene, world, toLocal, mapImage: L.tex.image, W, H });
+    sim = initSim({ THREE, camera, controls, scene, world, toLocal, mapImage: L.tex.image, W, H, loc: LOC });
     let instructor = null; try { instructor = initInstructor(THREE); } catch (e) { console.warn('Instructor unavailable', e); }
     academy = initAcademy({ sim, instructor, enterSim: () => setMode('sim'), exitSim: () => setMode('orbit') });
     // wire tutorial buttons in Mission, Fence, Rally tabs to their academy lessons
     const tutMap = { mission: 4, fence: 5, rally: 6 };
     document.querySelectorAll('[data-tutorial]').forEach(b => b.onclick = () => {
-      const idx = tutMap[b.dataset.tutorial]; if (idx != null && academy) { setMode('academy'); academy.go(idx, 0); }
+      const idx = tutMap[b.dataset.tutorial]; if (idx != null && academy) { if (!LOC.academy) return setMode('academy', idx); setMode('academy'); academy.go(idx, 0); }
     });
     try { planeSim = initPlaneSim({ THREE, camera, controls, scene, world }); } catch (e) { console.warn('Plane sim unavailable', e); }
     try { log('Adding detailed trees …', 85); ezTrees = initEzTrees({ THREE, scene, groups: world.treeGroups, gy: world.gy }); } catch (e) { console.warn('EZ-Tree failed, keeping simple trees', e); }
-    try { log('Adding grass …', 90); grass = initGrass({ THREE, scene, gy: world.gy, nd: world.nd, NX: world.NX, NZ: world.NZ, W, H, rw: world.rw, buildings: world.buildings, roads: world.roads }); } catch (e) { console.warn('Grass unavailable', e); }
-    try { bbGrass = initBillboardGrass({ THREE, scene, gy: world.gy, surface: world.surface, rw: world.rw, center: () => sim.state.home }); } catch (e) { console.warn('Billboard grass unavailable', e); }
+    try { log('Adding grass …', 90); grass = initGrass({ THREE, scene, gy: world.gy, nd: world.nd, NX: world.NX, NZ: world.NZ, W, H, rw: world.rw, buildings: world.buildings, roads: world.roads, allow: world.grassMask }); } catch (e) { console.warn('Grass unavailable', e); }
+    try { bbGrass = initBillboardGrass({ THREE, scene, gy: world.gy, surface: world.surface, rw: world.rw, allow: world.grassMask, center: () => sim.state.home }); } catch (e) { console.warn('Billboard grass unavailable', e); }
     try { vr = initVR({ THREE, renderer, camera, scene, sim, enterSim: () => { if (!sim.active) setMode('sim'); }, quality: vrQuality }); } catch (e) { console.warn('VR unavailable', e); }
     // Free Flight goes straight into the sim: wait for the M300 model so the placeholder quad never shows (max 12 s)
     log('Loading the drone model …', 95); await Promise.race([droneModelReady, new Promise(r => setTimeout(r, 12000))]);
@@ -1226,6 +1270,7 @@ async function start() {
     placeWidgets();
     // go straight into the mode picked on the home page
     app.ready = true; setMode(app.pending || 'sim');
+    const lesson = parseInt(new URLSearchParams(location.search).get('academy')); if (app.pending === 'academy' && lesson >= 0) academy.go(lesson, 0);
   } catch (e) { console.error(e); const el = $('#err'); el.style.display = 'block'; el.textContent = e.message + (location.protocol === 'file:' ? ' — open this page through a web server (see README), not as a file.' : ''); }
 }
 window.__view = (x, z, dx, dy, dz) => { const y = world ? 0 : 0; controls.target.set(x, y, z); camera.position.set(x + dx, y + dy, z + dz); controls.update(); };
