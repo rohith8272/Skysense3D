@@ -813,7 +813,7 @@ export function initSim(ctx) {
   const wrap = $('#mapwrap'), grip = $('#mapGrip'), root = document.documentElement;
   function applyLayout() {
     LAY.mw = THREE.MathUtils.clamp(LAY.mw, 380, Math.max(380, innerWidth - 40)); LAY.mh = THREE.MathUtils.clamp(LAY.mh, 180, Math.max(180, innerHeight - 220)); LAY.dw = THREE.MathUtils.clamp(LAY.dw, 340, Math.max(340, Math.min(900, innerWidth - 300)));
-    map.classList.toggle('dock', LAY.dock && !collapsed); $('#bDock').textContent = LAY.dock ? '⧉ Float' : '⇥ Dock'; $('#bDock').title = LAY.dock ? 'Float as a window again' : 'Dock as a sidebar on the right';
+    map.classList.toggle('dock', LAY.dock && !collapsed); $('#bDock').textContent = LAY.dock ? '⧉ Float' : '⇤ Dock'; $('#bDock').title = LAY.dock ? 'Float as a window again' : 'Dock as a sidebar on the left';
     root.style.setProperty('--mw', LAY.mw + 'px'); root.style.setProperty('--mh', (LAY.dock ? Math.round(Math.min(LAY.dw * 0.8, innerHeight * 0.5)) : LAY.mh) + 'px'); root.style.setProperty('--dw', LAY.dw + 'px');
     const dockW = LAY.dock && isOpen() ? LAY.dw : 0; root.style.setProperty('--dockw', dockW + 'px');
     if (window.__dockW !== dockW) { window.__dockW = dockW; dispatchEvent(new Event('resize')); } // the 3D view gives the sidebar its space
@@ -824,7 +824,7 @@ export function initSim(ctx) {
   new ResizeObserver(sizeMap).observe(wrap); new MutationObserver(applyLayout).observe(map, { attributes: true, attributeFilter: ['hidden'] });
   grip.onpointerdown = e => {
     e.preventDefault(); grip.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, w0 = LAY.dock ? LAY.dw : LAY.mw, h0 = LAY.mh;
-    grip.onpointermove = m => { const w = w0 + (x0 - m.clientX); if (LAY.dock) LAY.dw = w; else { LAY.mw = w; LAY.mh = h0 + (y0 - m.clientY); } applyLayout(); };
+    grip.onpointermove = m => { const w = w0 + (m.clientX - x0); if (LAY.dock) LAY.dw = w; else { LAY.mw = w; LAY.mh = h0 + (y0 - m.clientY); } applyLayout(); }; // grip on the right edge (planner on the left)
     grip.onpointerup = grip.onpointercancel = () => { grip.onpointermove = grip.onpointerup = grip.onpointercancel = null; saveLayout(); };
   };
   $('#bDock').onclick = () => { LAY.dock = !LAY.dock; applyLayout(); saveLayout(); };

@@ -6,7 +6,7 @@
 <title>Skysense3D – Ljungbyhed</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#c4d6e4;font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#1d2328}
-  canvas{display:block}
+  canvas{display:block} #view{margin-left:var(--dockw,0px)} /* the docked planner is a left sidebar */
   #hud{position:fixed;top:12px;left:12px;background:rgba(255,255,255,.88);backdrop-filter:blur(6px);border-radius:10px;padding:10px 12px;max-width:300px;box-shadow:0 2px 12px rgba(0,0,0,.12)}
   #hud h1{font-size:15px;margin:0 0 2px}
   #hud .sub{color:#5a6670;font-size:12px;margin-bottom:8px}
@@ -17,7 +17,7 @@
   #hud #vrBtn{background:#5b3cc4;color:#fff;border-color:#5b3cc4;font-weight:600}
   #note{margin-top:6px;color:#8a5a00;font-size:11.5px}
   #creditsInline a{color:#C0C0C0;text-decoration-color:rgba(192,192,192,.3)} #creditsInline a:hover{color:#FFD700}
-  #light{position:fixed;top:12px;right:calc(12px + var(--dockw,0px));background:rgba(255,255,255,.88);backdrop-filter:blur(6px);border-radius:10px;padding:9px 11px;width:250px;box-shadow:0 2px 12px rgba(0,0,0,.12);font-size:12px}
+  #light{position:fixed;top:12px;right:12px;background:rgba(255,255,255,.88);backdrop-filter:blur(6px);border-radius:10px;padding:9px 11px;width:250px;box-shadow:0 2px 12px rgba(0,0,0,.12);font-size:12px}
   #light .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px}
   #light button{font:inherit;font-size:11.5px;border:1px solid #c5ced5;background:#fff;border-radius:6px;padding:3px 7px;cursor:pointer}
   #light button.on{background:#1d2328;color:#fff;border-color:#1d2328}
@@ -71,7 +71,7 @@
   .plabel::before{content:'';position:absolute;left:-6px;top:9px;width:6px;height:1px;background:#ffd23a}
   /* ── 3D Hyperrealism academy theme ── */
   #academy[hidden]{display:none!important}
-  #academy{position:fixed;left:12px;top:12px;width:350px;max-height:calc(100vh - 290px);display:flex;flex-direction:column;background:linear-gradient(165deg,rgba(10,22,40,.97),rgba(0,31,63,.95));border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.45),0 1px 0 rgba(245,158,11,.08) inset;font-size:13px;line-height:1.5;z-index:5;color:#c5d0da;border:1px solid rgba(245,158,11,.1)}
+  #academy{position:fixed;right:12px;top:12px;width:350px;max-height:calc(100vh - 290px);display:flex;flex-direction:column;background:linear-gradient(165deg,rgba(10,22,40,.97),rgba(0,31,63,.95));border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.45),0 1px 0 rgba(245,158,11,.08) inset;font-size:13px;line-height:1.5;z-index:5;color:#c5d0da;border:1px solid rgba(245,158,11,.1)}
   #academy header{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(245,158,11,.15)} #academy header b{flex:1;font-size:14px;color:#e8eef2} #academy header button{font:inherit;border:1px solid rgba(192,192,192,.2);background:rgba(10,22,40,.7);color:#c5d0da;border-radius:6px;padding:1px 8px;cursor:pointer;transition:background .2s}
   #academy header button:hover{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.3)}
   #academy .body{overflow:auto;padding:10px 14px 12px}
@@ -93,19 +93,19 @@
   #academy b{color:#e0e8ef} #academy a{color:#C0C0C0} #academy a:hover{color:#FFD700}
   #academy ul,#academy ol{padding-left:18px} #academy li{margin-bottom:2px}
   @media (prefers-reduced-motion:reduce){#academy *{transition:none!important;animation:none!important}}
-  #instructor{position:fixed;left:370px;top:12px;width:170px;z-index:5;pointer-events:none}
+  #instructor{position:fixed;right:370px;top:12px;width:170px;z-index:5;pointer-events:none}
   #instructor canvas{width:170px;height:220px;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
   #instructor .ibar{display:flex;gap:3px;justify-content:center;margin-top:4px;pointer-events:auto}
   #instructor .ibar button{font:13px system-ui;border:1px solid rgba(192,192,192,.2);background:rgba(10,22,40,.85);color:#c5d0da;border-radius:6px;width:30px;height:24px;cursor:pointer;padding:0;transition:background .2s} #instructor .ibar button:hover{background:rgba(245,158,11,.15)}
   #instructor.nomodel canvas{display:none}
-  #instructorTab{position:fixed;left:370px;top:12px;z-index:5;font:12px system-ui;border:1px solid rgba(192,192,192,.2);background:rgba(10,22,40,.9);color:#c5d0da;border-radius:8px;padding:4px 9px;cursor:pointer;transition:background .2s} #instructorTab:hover{background:rgba(245,158,11,.15)}
+  #instructorTab{position:fixed;right:370px;top:12px;z-index:5;font:12px system-ui;border:1px solid rgba(192,192,192,.2);background:rgba(10,22,40,.9);color:#c5d0da;border-radius:8px;padding:4px 9px;cursor:pointer;transition:background .2s} #instructorTab:hover{background:rgba(245,158,11,.15)}
   @media (max-width:760px){#instructor,#instructorTab{left:auto;right:8px;top:auto;bottom:220px}}
   #academyBtn{position:fixed;left:12px;top:12px;z-index:5;font:600 13px system-ui,sans-serif;background:linear-gradient(135deg,#EA580C,#F59E0B);color:#fff;border:none;border-radius:8px;padding:7px 12px;cursor:pointer;box-shadow:0 3px 12px rgba(234,88,12,.3),inset 0 1px 0 rgba(255,255,255,.12);transition:box-shadow .2s} #academyBtn:hover{box-shadow:0 4px 16px rgba(234,88,12,.45),inset 0 1px 0 rgba(255,255,255,.15)}
-  #simmap{position:fixed;right:12px;bottom:34px;background:linear-gradient(165deg,rgba(10,22,40,.96),rgba(0,31,63,.94));border-radius:10px;padding:8px;box-shadow:0 4px 24px rgba(0,0,0,.45),0 1px 0 rgba(245,158,11,.08) inset;font-size:12px;width:min(var(--mw,560px),calc(100vw - 24px));color:#c5d0da;border:1px solid rgba(245,158,11,.1)}
-  #simmap.dock{top:0;right:0;bottom:0;border-radius:0;width:min(var(--dw,440px),100vw);max-height:none!important;box-shadow:-4px 0 20px rgba(0,0,0,.5);background:linear-gradient(165deg,rgba(10,22,40,.98),rgba(0,31,63,.96));padding-left:12px}
+  #simmap{position:fixed;left:12px;bottom:34px;background:linear-gradient(165deg,rgba(10,22,40,.96),rgba(0,31,63,.94));border-radius:10px;padding:8px;box-shadow:0 4px 24px rgba(0,0,0,.45),0 1px 0 rgba(245,158,11,.08) inset;font-size:12px;width:min(var(--mw,560px),calc(100vw - 24px));color:#c5d0da;border:1px solid rgba(245,158,11,.1)}
+  #simmap.dock{top:0;left:0;bottom:0;border-radius:0;box-sizing:border-box;width:min(var(--dw,440px),100vw);max-height:none!important;box-shadow:4px 0 20px rgba(0,0,0,.5);background:linear-gradient(165deg,rgba(10,22,40,.98),rgba(0,31,63,.96));padding-right:12px}
   #mapwrap{height:var(--mh,300px);max-height:62vh;position:relative}
-  #mapGrip{position:absolute;z-index:2;left:0;top:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,#F59E0B 0 45%,transparent 45%);border-top-left-radius:10px;opacity:.6}
-  #mapGrip:hover{opacity:1} #simmap.dock #mapGrip{width:8px;height:100%;cursor:ew-resize;background:linear-gradient(90deg,rgba(245,158,11,.4),transparent);border-radius:0}
+  #mapGrip{position:absolute;z-index:2;right:0;top:0;width:16px;height:16px;cursor:nesw-resize;touch-action:none;background:linear-gradient(225deg,#F59E0B 0 45%,transparent 45%);border-top-right-radius:10px;opacity:.6}
+  #mapGrip:hover{opacity:1} #simmap.dock #mapGrip{width:8px;height:100%;cursor:ew-resize;background:linear-gradient(270deg,rgba(245,158,11,.4),transparent);border-radius:0}
   #simmap .mbar{display:flex;gap:8px;align-items:center;margin-bottom:5px} #simmap .mbar span{flex:1;color:#7a8a98} #simmap .mbar b{color:#e8eef2}
   #simmap canvas{display:block;width:100%;height:100%;border-radius:6px;cursor:crosshair;touch-action:none}
   #simmap .mrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px;font-size:11.5px;color:#a0b0c0}
@@ -276,7 +276,7 @@
 <div id="partLabels" hidden></div>
 <div id="academy" hidden></div>
 <div id="simmap" hidden>
-  <div class="mbar"><b>Planner</b><span></span><button id="bHome" title="Back to the home page (Esc)">⌂ Home</button><button id="bDock">⇥ Dock</button><button id="bFit">Fit</button><button id="bCloseMap" title="Collapse to flight data (M)">▾</button></div>
+  <div class="mbar"><b>Planner</b><span></span><button id="bHome" title="Back to the home page (Esc)">⌂ Home</button><button id="bDock">⇤ Dock</button><button id="bFit">Fit</button><button id="bCloseMap" title="Collapse to flight data (M)">▾</button></div>
   <div id="simhud" hidden>
     <div class="fd"><canvas id="adi" title="Flight display: attitude, heading, speed and altitude"></canvas>
       <div id="quick">
@@ -552,7 +552,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-document.body.appendChild(renderer.domElement);
+renderer.domElement.id = 'view'; document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(), SKY = C('#c4d6e4');
 scene.background = SKY; scene.fog = new THREE.Fog(SKY, ...(LOC.fog || [1400, 4600])); // haze hides the edges of the mapped area
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 1, 9000);
@@ -1173,7 +1173,7 @@ const ray = new THREE.Raycaster(), _m2 = new THREE.Vector2(); let downAt = null;
 renderer.domElement.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
 renderer.domElement.addEventListener('pointerup', e => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5 || !panos.length || sim?.active) return;
-  _m2.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(_m2, camera);
+  const vr0 = renderer.domElement.getBoundingClientRect(); _m2.set((e.clientX - vr0.left) / vr0.width * 2 - 1, -(e.clientY - vr0.top) / vr0.height * 2 + 1); ray.setFromCamera(_m2, camera);
   const hit = ray.intersectObjects(panos)[0]; if (!hit) return; const p = hit.object.userData.pano;
   if (p.image) openPano(p); else if (p.link) window.open(p.link, '_blank', 'noopener');
 });

@@ -63,7 +63,7 @@ export function initAcademy({ sim, enterSim, exitSim, instructor: ins = null }) 
         <tr><td>C0</td><td>&lt; 250 g</td><td>A1 (A3)</td></tr><tr><td>C1</td><td>&lt; 900 g</td><td>A1 (A3)</td></tr><tr><td>C2</td><td>&lt; 4 kg</td><td>A2 (A3)</td></tr><tr><td>C3, C4</td><td>&lt; 25 kg</td><td>A3</td></tr>
         <tr><td>No class mark, on the market before 1 Jan 2024</td><td>&lt; 250 g</td><td>A1 (A3)</td></tr><tr><td>No class mark, on the market before 1 Jan 2024</td><td>250 g–25 kg</td><td>A3</td></tr></table>
         <p>A drone without a class mark that entered the market after 1 January 2024 cannot fly in the open category. Model-aircraft clubs are the exception.</p>
-        <div class="tip">The planner <b>Operation</b> tab is now open on the right.</div>` },
+        <div class="tip">The planner <b>Operation</b> tab is now open on the left.</div>` },
       { html: `<h3>The three subcategories</h3>
         <table><tr><th>A1</th><td>Over people: C0 can fly over uninvolved people (but try to avoid it). C1 must keep it short. Never fly over assemblies.</td></tr>
         <tr><th>A2</th><td>Close to people: C2 must stay at least <b>30 m</b> from uninvolved people (5 m in low-speed mode). The <b>1:1 rule</b> applies: horizontal distance must be at least equal to altitude.</td></tr>
