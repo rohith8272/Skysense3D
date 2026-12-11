@@ -147,7 +147,9 @@
   #landing .launch.alt:hover{background:rgba(245,158,11,.18);box-shadow:0 4px 18px rgba(245,158,11,.2)}
   #landing .launch:focus-visible{outline:2px solid #FFD700;outline-offset:3px}
   #landing .hero{width:min(100%,920px,max(300px,calc((94vh - 600px) * 16 / 9)));width:min(100%,920px,max(300px,calc((94dvh - 600px) * 16 / 9)));aspect-ratio:16/9;margin:0 auto clamp(16px,3.5vh,36px);border-radius:12px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.5),0 0 0 1px rgba(245,158,11,.1);position:relative}
-  #landing .hero img{display:block;width:100%;height:100%;object-fit:cover}
+  #landing .hero video{display:block;width:100%;height:100%;object-fit:cover;background:#0A1628}
+  #heroPlay{position:absolute;right:10px;bottom:10px;z-index:1;width:32px;height:32px;border-radius:50%;border:1px solid rgba(245,158,11,.45);background:rgba(10,22,40,.6);color:#F59E0B;font:12px system-ui,sans-serif;cursor:pointer;opacity:.55;transition:opacity .2s,background .2s;backdrop-filter:blur(4px)}
+  #landing .hero:hover #heroPlay,#heroPlay:focus-visible{opacity:1} #heroPlay:hover{background:rgba(234,88,12,.35)}
   #landing .hero::after{content:'';position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 60px rgba(10,22,40,.4);pointer-events:none}
   #landing .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:clamp(8px,1.6vh,16px);text-align:left;max-width:920px;margin:0 auto}
   #landing .feat{background:rgba(0,20,40,.45);border:1px solid rgba(245,158,11,.08);border-radius:12px;padding:clamp(12px,2vh,20px);transition:border-color .2s,box-shadow .2s}
@@ -157,6 +159,16 @@
   #landing .feat p{font-size:12.5px;line-height:1.5;color:#7a8a98;margin:0}
   #landing .foot{margin-top:clamp(14px,3vh,30px);font-size:11px;color:#4a5a68;line-height:1.6}
   #landing .foot a{color:#8a99a8} #landing .foot a:hover{color:#FFD700}
+  /* wide screens: split hero — headline and buttons on the left, the film on the right */
+  @media (min-width:1000px){
+    #landing .wrap{width:min(92%,1180px);display:grid;grid-template-columns:minmax(330px,.8fr) 1.2fr;grid-template-areas:"intro hero" "feat feat" "foot foot";column-gap:clamp(28px,4vw,56px);align-items:center}
+    #landing .intro{grid-area:intro;text-align:left}
+    #landing .intro .sub{margin-left:0}
+    #landing .intro .ctas{justify-content:flex-start;margin-bottom:0}
+    #landing .hero{grid-area:hero;width:min(100%,max(320px,calc((92vh - 330px) * 16 / 9)));width:min(100%,max(320px,calc((92dvh - 330px) * 16 / 9)));margin:0 0 clamp(18px,4vh,40px) auto}
+    #landing .features{grid-area:feat;max-width:none;width:100%}
+    #landing .foot{grid-area:foot}
+  }
   /* ── landing responsive ── */
   @media (max-width:600px){
     #landing .wrap{width:90%}
@@ -191,6 +203,7 @@
 <body>
 <div id="landing">
   <div class="wrap">
+    <div class="intro">
     <div class="badge">Open Beta</div>
     <div class="logo">Sky<span>Sense3D</span></div>
     <div class="sub">The drone training simulator that runs in your browser. Plan missions, fly in 3D, learn the rules — no downloads required.</div>
@@ -198,7 +211,26 @@
       <button class="launch" id="btnFree" data-launch="sim">▶ Free Flight</button>
       <button class="launch alt" id="btnAcademy" data-launch="academy">🎓 Drone Academy</button>
     </div>
-    <div class="hero"><img src="hero.jpg" alt="SkySense3D drone simulator — 3D terrain with flight HUD"></div>
+    </div>
+    <div class="hero">
+      <video id="heroVid" autoplay muted loop playsinline preload="auto" poster="hero-poster.jpg" aria-label="A drone with a payload box flies a waypoint mission past an exclusion zone to a drop zone">
+        <source src="hero-480.mp4" type="video/mp4" media="(max-width: 700px)">
+        <source src="hero-720.mp4" type="video/mp4">
+      </video>
+      <button id="heroPlay" type="button" aria-label="Pause the video" title="Pause">❚❚</button>
+    </div>
+    <script>
+      // looping hero film: honour reduced motion, let the user pause it, pause it while the simulator runs
+      (() => {
+        const v = document.getElementById('heroVid'), b = document.getElementById('heroPlay');
+        const set = on => { b.textContent = on ? '❚❚' : '▶'; b.title = on ? 'Pause' : 'Play'; b.setAttribute('aria-label', on ? 'Pause the video' : 'Play the video'); };
+        let userPaused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (userPaused) { v.removeAttribute('autoplay'); v.pause(); }
+        set(!userPaused);
+        b.onclick = () => { if (v.paused) { userPaused = false; v.play().catch(() => {}); set(true); } else { userPaused = true; v.pause(); set(false); } };
+        window.__heroVideo = on => { if (on && !userPaused) { v.play().catch(() => {}); set(true); } else if (!on) v.pause(); };
+      })();
+    </script>
     <div class="features">
       <div class="feat"><div class="ic">🌍</div><h3>LiDAR-accurate terrain</h3><p>Fly over real-world terrain built from high-resolution laser scans. Buildings, roads and trees are placed where they actually stand.</p></div>
       <div class="feat"><div class="ic">📋</div><h3>Mission planner</h3><p>Drop waypoints, draw geofence polygons and set rally points. Adjust altitude, speed and return-to-launch parameters before you fly.</p></div>
@@ -316,7 +348,7 @@ import { initBillboardGrass } from './billboard-grass.js';
 // Free Flight / Drone Academy load the world once; Home shows this page again without a reload.
 const app = { ready: false, starting: false, pending: null, landing: true };
 function launch(m) {
-  document.getElementById('landing').style.display = 'none'; app.landing = false;
+  document.getElementById('landing').style.display = 'none'; app.landing = false; window.__heroVideo?.(false);
   if (app.ready) { setMode(m); return; }
   app.pending = m;
   if (!app.starting) { app.starting = true; document.getElementById('loading').hidden = false; start(); }   // start() is hoisted
@@ -324,7 +356,7 @@ function launch(m) {
 function goHome() {
   if (!app.ready) return;
   setMode('orbit');
-  const L = document.getElementById('landing'); L.style.display = ''; L.scrollTop = 0; app.landing = true;
+  const L = document.getElementById('landing'); L.style.display = ''; L.scrollTop = 0; app.landing = true; window.__heroVideo?.(true);
 }
 document.querySelectorAll('#landing [data-launch]').forEach(b => b.addEventListener('click', () => launch(b.dataset.launch)));
 
